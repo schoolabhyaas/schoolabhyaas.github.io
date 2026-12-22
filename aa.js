@@ -407,6 +407,8 @@
       var key = 'aa.savedQuestions.' + account.id;
       if (page && view === 'saved-questions') {
         var area = content;
+        var updatedIds = new Set(["1:97","1:104","1:107","2:68","2:122","2:140","3:18","7:92","8:68","11:93","11:94","13:10","13:81","0:1","2:44","2:59","2:60","10:89","11:89","12:76","14:89","12:47","12:49","12:51","12:53","12:55","14:48","14:49"]);
+        var retiredIds = new Set(["1:97","1:104","1:107","2:68","2:122","2:140","3:18","7:92","8:68","11:93","11:94","13:10","13:81"]);
         function paintSaved() {
           var questions = readSavedQuestions(key), ids = Object.keys(questions).reverse();
           area.replaceChildren();
@@ -415,6 +417,14 @@
             var row = questions[id], entry = document.createElement('details');
             var prompt = document.createElement('summary'), answer = document.createElement('p');
             var remove = document.createElement('button');
+            if (!row.bankVersion && updatedIds.has(id)) {
+              if (retiredIds.has(id)) {
+                row = { prompt: 'Retired question', answer: 'This question has been replaced.' };
+              } else {
+                var revision = {"0:1":{"prompt":"Which ancient region is traditionally linked to the name magnetite?","explanation":"One traditional explanation links the name to Magnesia in Asia Minor."},"2:44":{"prompt":"What usually signals that a digital clinical thermometer has finished measuring?","explanation":"Many digital thermometers beep when the reading is ready."},"2:59":{"prompt":"Which of these is a unit of energy rather than temperature?","explanation":"K, °F and °C are temperature units. The joule measures energy."},"2:60":{"prompt":"Which of these temperature scales was introduced first?","explanation":"Fahrenheit dates to 1724, Celsius to 1742 and Kelvin to 1848."},"10:89":{"prompt":"In which Indian state is the Muppandal Wind Farm?","explanation":"Muppandal Wind Farm is in Tamil Nadu, India."},"11:89":{"prompt":"What compound forms when iron reacts with sulphur?","explanation":"The combined substance has properties different from those of the original elements."},"12:76":{"prompt":"Each cotton bale weighs 200 kg. How much do three bales weigh?","explanation":"Three equal bales weigh 3 × 200 = 600 kg."},"14:89":{"prompt":"In nutrition, what does PEM stand for?","explanation":"PEM refers to inadequate protein and energy intake."},"12:47":{"prompt":"Which product is most closely associated with jute plants?","explanation":"Jute provides strong fibres for rough packaging."},"12:49":{"prompt":"Which product is most closely associated with flax seeds?","explanation":"Oil pressed from flax seeds is called linseed oil."},"12:51":{"prompt":"Which product is most closely associated with Kashmiri goats?","explanation":"Fine insulating underfur is used to make pashmina."},"12:53":{"prompt":"Which product is most closely associated with ginned cotton?","explanation":"Clean cotton holds water and can be used for padding."},"12:55":{"prompt":"Which product is most closely associated with silkworms?","explanation":"Silkworm larvae secrete the fibre used to make silk."},"14:48":{"prompt":"Which vitamin is also known as calciferol?","explanation":"Calciferol is another name for vitamin D."},"14:49":{"prompt":"Which is another name for vitamin D?","explanation":"Calciferol is another name for vitamin D."}};
+                row = Object.assign({}, row, revision[id]);
+              }
+            }
             prompt.textContent = row.prompt;
             answer.textContent = 'Answer: ' + row.answer + (row.explanation ? ' — ' + row.explanation : '');
             remove.type = 'button';
@@ -445,7 +455,7 @@
         (feedback.querySelector('.explain') || feedback).appendChild(button);
         button.addEventListener('click', function () {
           button.disabled = true;
-          if (!bankRequest) bankRequest = fetch(url('/bank.json')).then(function (r) {
+          if (!bankRequest) bankRequest = fetch(url('/bank.json?v=2')).then(function (r) {
             if (!r.ok) throw Error('Question bank unavailable');
             return r.json();
           }).catch(function (error) { bankRequest = null; throw error; });
@@ -455,7 +465,7 @@
             var row = chapter.q[index], id = info.ch + ':' + index;
             var questions = readSavedQuestions(key);
             var previous = questions[id];
-            questions[id] = { prompt: row[1], answer: row[2][0], explanation: row[3] };
+            questions[id] = { bankVersion: 2, prompt: row[1], answer: row[2][0], explanation: row[3] };
             if (!writeSavedQuestions(key, questions)) {
               if (previous) questions[id] = previous;
               else delete questions[id];
@@ -600,7 +610,7 @@
   // Sidebar order: study things first, then playing, then admin/help/more; the profile stays at the bottom.
   function orderRail(bar) {
     var profile = bar.querySelector('.aaRailProfile');
-    var groups = [['Home', 'My progress', 'Leaderboard', 'Saved Questions'], ['Join Live Quiz', 'Coins'], ['Admin', 'Suggestion', 'History', 'Dark/Light', 'Sound', 'Help']];
+    var groups = [['Home', 'My progress', 'Leaderboard', 'Saved Questions'], ['Join Live Quiz', 'Host Live Quiz', 'Coins'], ['Admin', 'Suggestion', 'History', 'Dark/Light', 'Sound', 'Help']];
     var items = [].slice.call(bar.children).filter(function (el) { return /^(A|BUTTON)$/.test(el.tagName) && el !== profile && el.getAttribute('aria-label'); });
     function find(name) { return items.filter(function (el) { var l = el.getAttribute('aria-label'); return l === name || l.indexOf(name) >= 0 || (name === 'Coins' && el.id === 'aaCoins'); })[0]; }
     groups.forEach(function (names, g) {
@@ -647,7 +657,7 @@
       ['a[href="/__account"]', '<circle cx="12" cy="8" r="3"/><path d="M5 20v-2a7 7 0 0 1 14 0v2"/>'],
       ['a[href="/me/"]', '<path d="M4 19h16M7 15v-4m5 4V5m5 10V8"/>'],
       ['#aaCoins', '<circle cx="12" cy="12" r="8"/><path d="M12 8v8"/>'],
-      ['a[href="/live.html"]', '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="m10 9 5 3-5 3z"/>'],
+      ['a[href^="/live.html"]', '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="m10 9 5 3-5 3z"/>'],
       ['a[href="/__admin"]', '<path d="M12 3 4 6v5c0 5 5 8 8 10 3-2 8-5 8-10V6z"/><path d="m8 12 3 3 5-6"/>']
     ];
     items.forEach(function (item) {

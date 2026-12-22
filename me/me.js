@@ -249,7 +249,7 @@
         if (!pool.length) { toast('No other questions left in this chapter.'); }
         else { var nq = pool[Math.floor(Math.random() * pool.length)]; z.qs[z.i] = { c: q.c, q: nq, row: ch.q[nq], order: shuffle([0, 1, 2, 3]) }; toast('New question!'); }
       }
-      if (it === 'hint') { var ch = BANK.chapters[q.c]; q.hint = 'Topic: <b>' + esc(q.row[5] || ch.title) + '</b> · ' + esc(BANK.subjects[ch.subject]) + (q.row[0] ? ' textbook page ' + esc(q.row[0]) : ''); }
+      if (it === 'hint') { var ch = BANK.chapters[q.c]; q.hint = 'Topic: <b>' + esc(q.row[5] || ch.title) + '</b> · ' + esc(BANK.subjects[ch.subject]); }
       if (it === 'retry') { q.ban = z.picked; z.picked = null; z.answers[z.i] = undefined; }
       if (P === z) renderQuiz();
     }).catch(function (e) { q.used[it] = 0; toast(e && e.message ? e.message : 'Could not use it.'); });
@@ -327,7 +327,7 @@
     app.innerHTML = h + '</div>';
   }
 
-  // ---- class quizzes (6S and Admin): history and review ----
+  // ---- class quizzes (Class Quiz and Admin): history and review ----
   var CR = null, openRun = null;
   try { openRun = new URLSearchParams(location.search).get('run'); } catch (e) {}
   function runReview(c) {
@@ -349,8 +349,8 @@
       if (!CR) api('/__api/classruns').then(function (l) { CR = l; if (tab === 'class') renderClass(); }).catch(function () { CR = []; });
       return;
     }
-    var h = '<h1>Class quizzes</h1><p class="muted">Every Class Quiz played on the 6S account. Open one to see what the class got wrong, and play just those questions again.</p>';
-    if (!CR.length) { app.innerHTML = h + '<div class="panel"><p>No class quizzes yet. Finish a Class Quiz on the 6S account and it shows here.</p></div>'; return; }
+    var h = '<h1>Class quizzes</h1><p class="muted">Every Class Quiz played in Class Quiz mode. Open one to see what the class got wrong, and play just those questions again.</p>';
+    if (!CR.length) { app.innerHTML = h + '<div class="panel"><p>No class quizzes yet. Finish a Class Quiz in team or roll number mode and it shows here.</p></div>'; return; }
     var pts = CR.slice(0, 20).reverse().map(function (c) { return { pct: c.answered ? Math.round(c.score / c.answered * 100) : 0, chapter: c.chapter }; });
     var avg = Math.round(pts.reduce(function (s, p) { return s + p.pct; }, 0) / pts.length);
     h += '<div class="panel line"><h2>Class score over time</h2>' + lineChart(pts, avg) + '</div>';
@@ -448,7 +448,7 @@
   api('/__api/home').then(function (h) { HOME = h; if (h.leaderboard || h.role === 'admin') $('#boardTab').hidden = false; if (h.role === 'class' || h.role === 'admin' || h.role === 'teacher') $('#classTab').hidden = false; if (h.role === 'student') { $('#powerTab').hidden = false;  } }).catch(function () {});
   var replay = null;
   try { if (/[?&]replay=1/.test(location.search)) { replay = JSON.parse(localStorage.getItem('aa.replay') || 'null'); localStorage.removeItem('aa.replay'); } } catch (e) {}
-  fetch('/bank.json', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (b) {
+  fetch('/bank.json?v=2', { credentials: 'same-origin' }).then(function (r) { return r.json(); }).then(function (b) {
     BANK = b;
     if (replay && replay.items && replay.items.length) { replayItems(replay.items, { subject: replay.subject, chapter: replay.chapter, label: replay.label, ch: replay.ch, difficulty: 'Replay' }); replay = null; return; }
     if (!P) render();

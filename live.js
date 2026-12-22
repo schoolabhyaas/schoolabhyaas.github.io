@@ -55,7 +55,7 @@
       '<div><label for="hsec">Seconds per question</label><select id="hsec">' + [10, 15, 20, 30, 45, 60].map(function (n) { return '<option' + (n === 20 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div></div>' +
       '<label style="display:flex;gap:10px;align-items:center;margin-top:16px;color:#fff"><input id="htm" type="checkbox" style="width:auto"> <span><b>Test mode</b>: power-ups are switched off for everyone</span></label>' +
       '<div class="row" style="margin-top:18px"><button class="btn y" id="create">Create quiz</button></div></div>';
-    fetch('/bank.json').then(function (r) { return r.json(); }).then(function (b) {
+    fetch('/bank.json?v=2').then(function (r) { return r.json(); }).then(function (b) {
       BANK = b; $('#hs').innerHTML = b.subjects.map(function (n, i) { return '<option value="' + i + '">' + esc(n === 'Math' ? 'Maths' : n) + '</option>'; }).join('');
       var fill = function () { var s = +$('#hs').value; $('#hc').innerHTML = b.chapters.map(function (c, k) { return c.subject === s && c.number ? '<option value="' + k + '">' + c.number + '. ' + esc(c.title) + '</option>' : ''; }).join(''); };
       $('#hs').onchange = fill; fill();
