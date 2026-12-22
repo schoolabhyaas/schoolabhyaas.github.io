@@ -1,6 +1,6 @@
 # Abhyaas
 
-The current public, role-based Abhyaas quiz website is available at [Abhyaas](https://abhyaastest.oddwhale.chatgpt.site/). The planned custom domain is https://schoolabhyaas.in.
+The current public, role-based Abhyaas quiz website is available at [Abhyaas](https://schoolabhyaas.in/). The custom domain is active. The original oddwhale URL remains available.
 
 ## Source
 
