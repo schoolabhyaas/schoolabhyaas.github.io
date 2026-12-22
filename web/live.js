@@ -1,6 +1,6 @@
 /* Abhyaas · Live Quiz
    Teacher: live.html?host=1  → choose questions, show the code, run the quiz on the projector.
-   Players: live.html → type the code. Students who are signed in join at once; guests type a name and wait for the host. */
+   Players: live.html → type the code. Students join at once; guests type a name and wait for the host. */
 (function () {
   var app = document.getElementById('app'), $ = function (s) { return document.querySelector(s); };
   var Q = new URLSearchParams(location.search), HOSTING = Q.get('host') === '1';
@@ -13,8 +13,8 @@
     return fetch(u, body ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {})
       .then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); });
   }
-  function save(k, v) { try { sessionStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function load(k) { try { return JSON.parse(sessionStorage.getItem(k) || 'null'); } catch (e) { return null; } }
+  function save(k, v) { try { sessionStorage.setItem(k+'.'+AbhyaasLocal.id, JSON.stringify(v)); } catch (e) {} }
+  function load(k) { try { return JSON.parse(sessionStorage.getItem(k+'.'+AbhyaasLocal.id) || 'null'); } catch (e) { return null; } }
   function now() { return Date.now() + offset; }
   function stopLoops() { clearInterval(timer); clearInterval(tick); timer = tick = 0; }
   var ABCD = 'ABCD';
@@ -38,17 +38,17 @@
 
   // ---------------- HOST ----------------
   function hostStart() {
-    if (!AA.token()) { AA.go('/__login?next=' + encodeURIComponent('/live.html?host=1')); return; }
+
     fetch('/__api/home').then(function (r) { return r.json(); }).then(function (h) {
       ME = h; $('#who').textContent = '👤 ' + h.name;
-      if (!h.canHost) { app.innerHTML = '<div class="panel"><h1>Only Teacher can host</h1><p class="muted">Sign in to the Teacher account to host a Live Quiz.</p><a class="btn y" href="live.html">Join Live Quiz</a></div>'; return; }
+      if (!h.canHost) { app.innerHTML = '<div class="panel"><h1>Only Teacher can host</h1><p class="muted">Choose Teacher on the role screen to host a live quiz.</p><a class="btn y" href="live.html">Join Live Quiz</a></div>'; return; }
       var code = Q.get('code') || (load('aa.live.host') || {}).code;
       if (code) return runHost(code);
       setup();
     }).catch(function () { app.innerHTML = '<div class="panel"><p>Could not load. Please refresh.</p></div>'; });
   }
   function setup() {
-    app.innerHTML = '<h1>🎮 Host Quiz</h1><div class="panel"><p class="muted">Pick the questions. Students can enter the join code on their own devices. Guests need your approval.</p>' +
+    app.innerHTML = '<h1>🎮 Host Quiz</h1><div class="panel"><p class="muted">Use a nickname for this room. Pick the questions. Students can enter the join code on their own devices. </p>' +
       '<div class="grid2"><div><label for="hs">Subject</label><select id="hs"></select></div><div><label for="hc">Chapter</label><select id="hc"></select></div></div>' +
       '<div class="grid2"><div><label for="ht">Test number (blank = random questions)</label><input id="ht" type="number" min="1" max="500" placeholder="e.g. 3"></div>' +
       '<div><label for="hn">Questions</label><select id="hn">' + [5, 10, 15, 20, 25, 30].map(function (n) { return '<option' + (n === 10 ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div>' +
@@ -123,14 +123,14 @@
   // ---------------- PLAYER ----------------
   var P = null, inv = {}, answered = {}, myPow = {};
   function playerStart() {
-    var signed = !!AA.token();
+    var signed = true;
     var pre = (Q.get('code') || '').trim().toUpperCase();
     var go = function () {
       P = load('aa.live.me');
       if (P && (!pre || pre === P.code)) return runPlayer();
       app.innerHTML = '<div class="panel" style="max-width:480px;margin:30px auto;text-align:center"><h1>🎮 Join Live Quiz</h1>' +
-        '<label for="jc">Join code</label><input id="jc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="e.g. K7MT" value="' + esc(pre) + '" style="text-align:center;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase">' +
-        (signed && ME && ME.role !== 'class' ? '<p class="muted">You will join as <b>' + esc(ME.name) + '</b>.</p>' : '<label for="jn">Your name</label><input id="jn" maxlength="24" placeholder="Your name"><p class="muted">The host needs to let guests in.' + (signed ? '' : ' <a href="' + AA.url('/__login?next=' + encodeURIComponent('/live.html')) + '" style="color:#ffd25c">Students: sign in first</a>.') + '</p>') +
+        '<label for="jc">Join code</label><input id="jc" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="6" placeholder="e.g. 715362" value="' + esc(pre) + '" style="text-align:center;font-size:1.6rem;letter-spacing:.2em;text-transform:uppercase">' +
+        '<p class="muted">You will join as <b>' + esc(ME?.name || 'Student') + '</b>. Players can see your nickname and score. Use a nickname that keeps your identity private.</p>' +
         '<button class="btn y" id="join" style="width:100%;margin-top:14px">Join</button></div>';
       var j = function () {
         var code = $('#jc').value.trim().toUpperCase();
@@ -219,5 +219,5 @@
     var k = 'abcd'.indexOf(e.key.toLowerCase()); if (k < 0) k = '1234'.indexOf(e.key);
     if (k >= 0 && e.key.length === 1) answer(k);
   });
-  if (HOSTING) hostStart(); else playerStart();
+  if (window.AbhyaasLocal) { if (HOSTING) hostStart(); else playerStart(); }
 })();

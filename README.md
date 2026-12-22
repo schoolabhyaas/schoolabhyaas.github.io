@@ -1,13 +1,11 @@
 # Abhyaas
 
-Class 6 quiz site (Physics, Chemistry, Biology, Maths).
+The current public, role-based Abhyaas quiz website is available at [Abhyaas](https://abhyaastest.oddwhale.chatgpt.site/). The planned custom domain is https://schoolabhyaas.in.
 
-- The site (this folder) is served by **GitHub Pages**.
-- Sign-in, scores, leaderboard, questions of the day and the admin panel run on a **Supabase Edge Function** called `api`. Its code is in `server/` (`index.ts` + `core.js`).
-- Accounts and passwords are stored only in the Supabase database, never in this repo.
-- `aa.js` connects every page to the API. `app.html` shows the sign-in, account and admin pages.
-- The quiz itself (`index.html`) is built from Amay Shankar's Abhyaas editor kit. `bank.json` is made from it by `tools/make_bank.py`.
+## Source
 
-## Page colors
+The `web/` directory contains the public frontend from the latest published version, including the question bank, styles, role picker, progress screens and mobile layout. The Admin verification and shared Live Quiz rooms require the separately hosted server. The Admin password and signing secrets are never included here.
 
-Use the homepage's exact purple background for page content. The dark homepage uses a gradient from #751244 through #510d32 to #2a071c. The sidebar has its own colors. Flag any existing pages with a different purple for the site owner to review before changing them.
+GitHub Pages uses the root redirect to open the complete running application. Directly serving the frontend from the `web/` directory without its server will not provide the Admin and Live Quiz endpoints. Changes to these files must be deployed to the application host to appear on the live website.
+
+The original login-based version is preserved on branch `previous-login-version`. Browser-local data belongs to the site origin where it was saved; switching domains creates a separate local storage area.

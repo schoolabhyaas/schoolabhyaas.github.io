@@ -1,21 +1,14 @@
-/* Abhyaas: connects the pages on GitHub Pages to the Supabase API (sign-in, scores, admin). */
-(function () {
-  if (window.AA) return;
-  var API = 'https://btvnhucnmezexzcwawri.supabase.co/functions/v1/api';
-  var RPC = 'https://btvnhucnmezexzcwawri.supabase.co/rest/v1/rpc/live_get', PUBKEY = 'sb_publishable_RdI-L0quKgux44WRjCLLog_T5VE0i_C';
-  var me = document.currentScript, BASE = new URL('.', me.src).pathname;          // site folder, e.g. "/" on schoolabhyaas.github.io
+(function(){
+  if (!window.AbhyaasLocal || window.AA) return;
+  var me = document.currentScript, BASE = new URL('.', me.src).pathname;          // site folder, e.g. "/"
   var MODE = me.getAttribute('data-mode') || 'page';                               // quiz | me | app
-  var KEY = 'aa.token';
-  function token() { try { var t = localStorage.getItem(KEY) || ''; var exp = +t.split('.')[1]; if (t && exp && exp < Date.now()) { localStorage.removeItem(KEY); return ''; } return t; } catch (e) { return ''; } }
-  function setToken(t) { try { if (!t || t === 'clear') localStorage.removeItem(KEY); else localStorage.setItem(KEY, t); } catch (e) {} }
-  // where a site path like "/", "/me/" or "/__admin?x=1" lives on GitHub Pages
   function url(p) {
     p = String(p || '/');
     if (p.indexOf('/__') === 0) return BASE + 'app.html?p=' + encodeURIComponent(p);
     if (p.charAt(0) === '/') return BASE + p.slice(1);
     return p;
   }
-  function go(p) { if (p === '/__logout') { setToken(''); p = '/__login'; } location.href = url(p); }
+  function go(p) { location.href=url(p); }
   var SOUND_KEY = 'quizvolt6.v1.sound';
   var soundEnabled = true, soundContext;
   try { soundEnabled = localStorage.getItem(SOUND_KEY) !== 'false'; } catch (e) {}
@@ -92,33 +85,14 @@
     if (event.isTrusted && event.target.tagName === 'SELECT') playSound('click');
   }, true);
 
-  window.AA = { API: API, BASE: BASE, url: url, go: go, token: token, playSound: playSound, toggleSound: toggleSound,
-    // Live Quiz: read a game's public screen straight from the database (free, no server call)
-    livePub: function (code) { return realFetch(RPC, { method: 'POST', headers: { apikey: PUBKEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) }).then(function (r) { return r.ok ? r.json() : null; }); } };
-  // Back/forward can show an old copy of a page (e.g. the sign-in form with its button still disabled). Always load it fresh.
-  window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
-
-  // Every fetch('/__api/...') etc. goes to Supabase with the sign-in token; other "/x" paths are made relative to the site folder.
-  var realFetch = window.fetch.bind(window);
-  window.fetch = function (u, o) {
-    if (typeof u === 'string' && u.charAt(0) === '/' && u.charAt(1) !== '/') {
-      if (u.indexOf('/__') === 0) {
-        o = Object.assign({}, o || {});
-        var h = new Headers(o.headers || {}), t = token();
-        if (t) h.set('x-aa-token', t);
-        o.headers = h; delete o.credentials; delete o.keepalive; o.mode = 'cors';
-        return realFetch(API + u, o).then(function (r) {
-          var nt = r.headers.get('x-aa-token'); if (nt) setToken(nt);
-          if (r.status === 401 && MODE !== 'app') go('/__login?next=' + encodeURIComponent(here()));
-          return r;
-        });
-      }
-      u = BASE + u.slice(1);
-    }
-    return realFetch(u, o);
+  window.AA={BASE:BASE,url:url,go:go,playSound:playSound,toggleSound:toggleSound,livePub:AbhyaasLocal.livePub};
+  window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});
+  var realFetch=window.fetch.bind(window);
+  window.fetch=function(u,o){
+    if(typeof u==='string' && u.startsWith('/__'))return AbhyaasLocal.route(u,o);
+    if(typeof u==='string' && u.startsWith('/') && !u.startsWith('//'))u=url(u);
+    return realFetch(u,o);
   };
-  function here() { var p = location.pathname; if (p.indexOf(BASE) === 0) p = '/' + p.slice(BASE.length); return p + location.search + location.hash; }
-
   // Links to "/..." pages and downloads
   document.addEventListener('click', function (e) {
     var a = e.target.closest && e.target.closest('a[href]'); if (!a || e.defaultPrevented || e.button) return;
@@ -296,7 +270,7 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', installTextInterface);
   else installTextInterface();
 
-  // ---- app.html: shows the pages made by the API (sign-in, account, admin, report card) ----
+  // ---- app.html: local profile and dashboard ----
   function render(html, path) {
     var doc = new DOMParser().parseFromString(html, 'text/html');
     document.title = doc.title || 'Abhyaas';
@@ -324,26 +298,11 @@
     if (path) history.replaceState(null, '', BASE + 'app.html?p=' + encodeURIComponent(path) + (location.hash || ''));
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
   }
-  function answer(r, path) {
-    var to = r.headers.get('x-aa-redirect');
-    if (to) {
-      if (path === '/__login' && r.headers.get('x-aa-token')) {
-        try { sessionStorage.setItem('aa.justSignedIn', String(Date.now())); } catch (e) {}
-      }
-      go(to);
-      return;
-    }
-    return r.text().then(function (t) { render(t, path); });
-  }
-  function loadApp() {
-    var p = new URLSearchParams(location.search).get('p') || '/__hub';
-    if (p.indexOf('/__') !== 0) p = '/__hub';
-    if (p === '/__logout') { setToken(''); p = '/__login'; }
-    if (p.indexOf('/__login') === 0 && token()) {   // already signed in (e.g. came back with the Back button): go straight on
-      var nx = new URLSearchParams(p.split('?')[1] || '').get('next') || '/';
-      go(nx.charAt(0) === '/' && nx.indexOf('/__login') !== 0 ? nx : '/'); return;
-    }
-    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not reach the server. Check the internet and refresh.</p>'; });
+  function answer(r,path) { return r.text().then(function(t){render(t,path);}); }
+  function loadApp(){
+    var p=new URLSearchParams(location.search).get('p') || '/__account';
+    if(p!=='/__admin' && p!=='/__account')p='/__account';
+    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not load local data. Check your browser storage settings.</p>'; });
   }
   if (MODE === 'app') {
     document.addEventListener('submit', function (e) {
@@ -354,7 +313,7 @@
       if ((f.method || 'get').toLowerCase() === 'get') { go(action + '?' + new URLSearchParams(new FormData(f)).toString()); return; }
       var b = f.querySelectorAll('button[type=submit],button:not([type])'); b.forEach(function (x) { x.disabled = true; });
       fetch(action, { method: 'POST', body: new FormData(f) }).then(function (r) { return answer(r, action); })
-        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not reach the server. Please try again.'); });
+        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not save in this browser.'); });
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadApp); else loadApp();
     return;
@@ -407,8 +366,6 @@
       var key = 'aa.savedQuestions.' + account.id;
       if (page && view === 'saved-questions') {
         var area = content;
-        var updatedIds = new Set(["1:97","1:104","1:107","2:68","2:122","2:140","3:18","7:92","8:68","11:93","11:94","13:10","13:81","0:1","2:44","2:59","2:60","10:89","11:89","12:76","14:89","12:47","12:49","12:51","12:53","12:55","14:48","14:49"]);
-        var retiredIds = new Set(["1:97","1:104","1:107","2:68","2:122","2:140","3:18","7:92","8:68","11:93","11:94","13:10","13:81"]);
         function paintSaved() {
           var questions = readSavedQuestions(key), ids = Object.keys(questions).reverse();
           area.replaceChildren();
@@ -417,14 +374,6 @@
             var row = questions[id], entry = document.createElement('details');
             var prompt = document.createElement('summary'), answer = document.createElement('p');
             var remove = document.createElement('button');
-            if (!row.bankVersion && updatedIds.has(id)) {
-              if (retiredIds.has(id)) {
-                row = { prompt: 'Retired question', answer: 'This question has been replaced.' };
-              } else {
-                var revision = {"0:1":{"prompt":"Which ancient region is traditionally linked to the name magnetite?","explanation":"One traditional explanation links the name to Magnesia in Asia Minor."},"2:44":{"prompt":"What usually signals that a digital clinical thermometer has finished measuring?","explanation":"Many digital thermometers beep when the reading is ready."},"2:59":{"prompt":"Which of these is a unit of energy rather than temperature?","explanation":"K, °F and °C are temperature units. The joule measures energy."},"2:60":{"prompt":"Which of these temperature scales was introduced first?","explanation":"Fahrenheit dates to 1724, Celsius to 1742 and Kelvin to 1848."},"10:89":{"prompt":"In which Indian state is the Muppandal Wind Farm?","explanation":"Muppandal Wind Farm is in Tamil Nadu, India."},"11:89":{"prompt":"What compound forms when iron reacts with sulphur?","explanation":"The combined substance has properties different from those of the original elements."},"12:76":{"prompt":"Each cotton bale weighs 200 kg. How much do three bales weigh?","explanation":"Three equal bales weigh 3 × 200 = 600 kg."},"14:89":{"prompt":"In nutrition, what does PEM stand for?","explanation":"PEM refers to inadequate protein and energy intake."},"12:47":{"prompt":"Which product is most closely associated with jute plants?","explanation":"Jute provides strong fibres for rough packaging."},"12:49":{"prompt":"Which product is most closely associated with flax seeds?","explanation":"Oil pressed from flax seeds is called linseed oil."},"12:51":{"prompt":"Which product is most closely associated with Kashmiri goats?","explanation":"Fine insulating underfur is used to make pashmina."},"12:53":{"prompt":"Which product is most closely associated with ginned cotton?","explanation":"Clean cotton holds water and can be used for padding."},"12:55":{"prompt":"Which product is most closely associated with silkworms?","explanation":"Silkworm larvae secrete the fibre used to make silk."},"14:48":{"prompt":"Which vitamin is also known as calciferol?","explanation":"Calciferol is another name for vitamin D."},"14:49":{"prompt":"Which is another name for vitamin D?","explanation":"Calciferol is another name for vitamin D."}};
-                row = Object.assign({}, row, revision[id]);
-              }
-            }
             prompt.textContent = row.prompt;
             answer.textContent = 'Answer: ' + row.answer + (row.explanation ? ' — ' + row.explanation : '');
             remove.type = 'button';
@@ -720,12 +669,21 @@
     addShortcutPanels(bar);
     addShortcutFeedback(bar);
     tidyQuizDialogs();
+    if(!document.getElementById('aaMobileToggle')){
+      var toggle=document.createElement('button');toggle.id='aaMobileToggle';toggle.type='button';
+      toggle.setAttribute('aria-label','Open navigation');toggle.setAttribute('aria-expanded','false');
+      toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+      var closeMenu=function(){document.body.classList.remove('aaMobileOpen');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');};
+      toggle.addEventListener('click',function(){if(document.body.classList.contains('aaMobileOpen'))closeMenu();else{document.body.classList.add('aaMobileOpen');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close navigation');}});
+      document.body.appendChild(toggle);
+      var overlay=document.createElement('button');overlay.id='aaMobileOverlay';overlay.type='button';overlay.setAttribute('aria-label','Close navigation');overlay.addEventListener('click',closeMenu);document.body.appendChild(overlay);
+      bar.addEventListener('click',function(e){var control=e.target.closest('a,button');if(control&&!control.hasAttribute('aria-controls'))closeMenu();});
+      document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu();});
+    }
     bar.classList.add('aaRail');
     document.documentElement.classList.add('aaRailReady');
   }
 
-  // ---- quiz page and My progress: must be signed in ----
-  if (!token()) { document.documentElement.style.visibility = 'hidden'; go('/__login?next=' + encodeURIComponent(here())); return; }
   if (MODE === 'quiz') {
     // Study pages wait for the shared navigation. The quiz can render immediately.
     document.documentElement.classList.add('aaWait');

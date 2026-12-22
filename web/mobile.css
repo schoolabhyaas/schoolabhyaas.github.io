@@ -1,0 +1,106 @@
+/* Mobile layout and navigation. Desktop quiz layout remains unchanged. */
+#adminDialog{width:min(420px,calc(100% - 28px));max-width:420px;border:1px solid #ffffff40;border-radius:20px;background:#3a1434;color:#fff;padding:24px;box-sizing:border-box}
+#adminDialog::backdrop{background:#140310bb;backdrop-filter:blur(5px)}
+#adminDialog h2{margin:0 0 18px;font-size:1.4rem}
+#adminDialog label{display:block;margin-bottom:8px}
+#adminDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ffffff55;border-radius:10px;background:#23051d;color:#fff;font:inherit;padding:12px}
+#adminDialog #adminError{color:#ffb1b9;min-height:1.2em;font-size:.9rem;margin:10px 0}
+.adminActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
+#adminDialog .adminActions button{width:auto;height:auto;min-height:44px;border:1px solid #ffffff40;background:transparent;color:#fff;font:inherit;padding:10px 16px;border-radius:10px;cursor:pointer}
+#adminDialog #unlockAdmin{background:#ffd25c;color:#320d2d;font-weight:650}
+#adminDialog button:disabled{opacity:.6}
+#aaMobileToggle,#aaMobileOverlay{display:none}
+@media(max-width:750px){
+ html,body{min-width:0!important}
+ body{overflow-wrap:anywhere}
+ img,svg,video{max-width:100%}
+ input,select,textarea{max-width:100%;font-size:16px!important}
+ button,a,select{touch-action:manipulation}
+ html.aaRailReady body.lobby{--aa-rail-width:0px!important;padding-bottom:env(safe-area-inset-bottom)!important}
+ html.aaRailReady body.lobby #game > :is(main,header),html.aaRailReady body.lobby .aaStudyPage{margin-left:0!important;max-width:100%}
+ body.lobby #aaMobileToggle{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:0;background:transparent;color:inherit;cursor:pointer;padding:10px;margin-right:6px}
+ #aaMobileToggle svg{width:24px;height:24px}
+ body.lobby #aaBar.aaRail{display:none!important}
+ body.lobby.aaMobileOpen #aaBar.aaRail{display:flex!important;top:0;bottom:0;width:min(290px,86vw)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-items:stretch;z-index:90;padding:12px!important;gap:4px!important;transition:none}
+ body.lobby.aaMobileOpen #aaMobileOverlay{display:block;position:fixed;inset:0;z-index:80;background:#100013a0;border:0;padding:0}
+ body.lobby #aaBar.aaRail > :is(a,button){min-height:44px!important;flex-shrink:0!important;width:100%!important;padding:8px 12px!important}
+ body.lobby #aaBar.aaRail .aaRailLabel{opacity:1!important}
+ body.lobby #aaBar.aaRail .aaRailPanel:not([hidden]){position:static!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:none!important;flex:none}
+ .aaRailFeedback{display:none!important}
+ #game .headin{height:auto!important;min-height:56px;flex-wrap:wrap;gap:4px;padding:6px 10px!important}
+ #game header{height:auto!important;min-height:56px}
+ #game .tools{flex-wrap:wrap;flex-shrink:1;gap:4px;max-width:100%}
+ #game header .tools .tool:not([hidden]){height:44px;min-width:38px;white-space:normal!important;margin:0!important;padding:6px 8px!important;font-size:.8rem}
+ #game .brand{font-size:1.12rem!important;flex-shrink:0}
+ #game .lobbyBody{display:block;min-height:0;padding:20px 0 28px}
+ #game .setup{width:calc(100% - 28px);max-width:610px}
+ #game .subjectPicker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
+ #game .subjectPicker .subjectTab{min-height:44px;font-size:1rem}
+ #game .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
+ #game .chapter{width:100%!important;min-width:0;min-height:155px;margin:0!important}
+ #game .chapterTitle{overflow-wrap:anywhere;white-space:normal}
+ #game .choices{display:flex;flex-wrap:wrap;gap:12px}
+ #game .choices>*{max-width:100%;min-width:0}
+ #game .choices .modeBlock,#game .choices .sizeBlock,#game .choices .startBlock{width:100%!important;margin:0}
+ #game .mode,#game .start{min-height:48px;white-space:normal}
+ #game .arena{height:auto!important;min-height:0!important;padding:0 12px 20px;gap:10px}
+ #game .gameInfo,#game .gameFoot{height:auto!important;min-height:48px;flex-wrap:wrap;gap:6px}
+ #game .gameInfo .counter{position:static!important;transform:none!important;margin:0}
+ #game .gameInfo .turnInfo{max-width:none}
+ #game .question{flex:none!important;min-height:140px;overflow:visible;margin:0;padding:18px 12px;display:flex;flex-direction:column;gap:12px}
+ #game .timed:not(.answered) .question{padding-top:40px}
+ #game .question h1,#game .question h1.longQ,#game .hasPic h1{width:100%;max-width:100%;font-size:clamp(1.14rem,4.5vw,1.5rem);line-height:1.4;letter-spacing:0}
+ #game .diagram{height:auto!important;width:100%!important;max-width:100%;min-height:100px;flex:none;margin:0;display:flex;justify-content:center;align-items:center;position:relative}
+ #game .diagram :is(svg,img){max-width:100%;max-height:210px;object-fit:contain}
+ #game .answers{display:grid;grid-template-columns:1fr;gap:10px;flex:none!important;min-height:0!important}
+ #game .answer{width:100%!important;min-height:62px!important;height:auto!important;padding:15px 15px 15px 49px!important;display:flex;align-items:center;justify-content:flex-start;text-align:left;font-size:1.02rem!important;line-height:1.35;overflow-wrap:anywhere}
+ #game .answer .letter{top:50%;transform:translateY(-50%);left:12px}
+ #game .answerText{width:100%;max-width:100%;padding:0!important;white-space:normal}
+ #game .feedback{flex:none;min-height:0;gap:10px}
+ #game .explain{max-width:100%;overflow-wrap:anywhere}
+ #game .next{min-height:48px;width:100%}
+ #game .liveScores{max-width:100%;overflow:auto}
+ #game .page{padding:16px 12px 28px}
+ #layer{padding:12px}
+ #layer .modal,#layer .panel{max-height:calc(100dvh - 24px);max-width:100%;overflow:auto}
+ .aaCard{min-width:0!important;max-width:100%}
+ .aaBox{max-height:90dvh;overflow-y:auto}
+ .aaGrid{grid-template-columns:repeat(auto-fill,minmax(min(160px,100%),1fr))!important}
+ #toast{max-width:calc(100vw - 20px);white-space:normal;text-align:center}
+ /* Progress, live and local management pages */
+ body:not(.lobby):not(.playing) main{max-width:100%;padding-inline:12px}
+ body:not(.lobby):not(.playing) header{flex-wrap:wrap}
+ body:not(.lobby):not(.playing) .panel{min-width:0;padding:14px}
+ body:not(.lobby):not(.playing) :is(.grid,.grid2,.setup,.shop,.badges,.stats){grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));min-width:0}
+ body:not(.lobby):not(.playing) :is(.grid,.grid2,.setup){grid-template-columns:minmax(0,1fr)}
+ body:not(.lobby):not(.playing) .opts{grid-template-columns:minmax(0,1fr)}
+ body:not(.lobby):not(.playing) .opt{min-height:56px;font-size:1rem;min-width:0}
+ .opt span{min-width:0;overflow-wrap:anywhere}
+ .code{font-size:clamp(2rem,11vw,4rem);letter-spacing:.09em}
+ .podium{gap:6px}
+ .podium>div{min-width:0;overflow-wrap:anywhere}
+ .wrap{width:100%;padding:16px 12px!important}
+ .wrap .top{flex-wrap:wrap}
+ .wrap .localForm{display:grid!important;grid-template-columns:minmax(0,1fr);align-items:stretch!important}
+ .wrap .localForm>div{min-width:0!important}
+ .wrap .localForm button{width:100%!important}
+ .wrap .box{max-width:100%;overflow-x:auto}
+ .wrap table{min-width:0!important;width:100%!important;font-size:.85rem;overflow-wrap:anywhere}
+ .wrap table :is(th,td){padding:7px 5px}
+ .center .card{max-width:100%;padding:20px!important}
+ .weak{flex-wrap:wrap}
+ .tabs{max-width:100%;overflow:auto}
+}
+@media(max-width:360px){
+ #game .chapterTitle{font-size:.98rem}
+ #game .chapter{min-height:145px}
+ #game .gameInfo .badgeBtn{padding:0 7px}
+}
+@media(max-width:750px){
+ body.lobby #aaMobileToggle{position:fixed;top:6px;left:6px;z-index:92;border-radius:9px;background:#320d2d;color:#fff}
+ html.light body.lobby #aaMobileToggle{background:#fff;color:#320d2d}
+ body.lobby.aaMobileOpen #aaMobileToggle{left:min(240px,calc(86vw - 50px))}
+ body.lobby.aaMobileOpen #aaBar.aaRail{padding-top:56px!important}
+ body.lobby #game .headin{padding-left:56px!important}
+ html.aaStudy body.lobby .aaStudyPage{padding-top:60px!important}
+}
