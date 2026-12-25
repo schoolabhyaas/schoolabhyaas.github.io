@@ -308,7 +308,7 @@
     document.addEventListener('submit', function (e) {
       if (e.defaultPrevented) return;
       var f = e.target, action = f.getAttribute('action') || '';
-      if (action.charAt(0) !== '/') return;
+      if (action.charAt(0) !== '/' || f.hasAttribute('data-native-submit')) return;
       e.preventDefault();
       if ((f.method || 'get').toLowerCase() === 'get') { go(action + '?' + new URLSearchParams(new FormData(f)).toString()); return; }
       var b = f.querySelectorAll('button[type=submit],button:not([type])'); b.forEach(function (x) { x.disabled = true; });

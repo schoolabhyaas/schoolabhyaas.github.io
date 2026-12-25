@@ -1,11 +1,7 @@
-# Abhyaas
+# School Abhyaas
 
-The current public, role-based Abhyaas quiz website is available at [Abhyaas](https://schoolabhyaas.in/). The custom domain is active. The original oddwhale URL remains available.
+The [GitHub Pages edition](https://schoolabhyaas.github.io/) and the [school domain edition](https://schoolabhyaas.in/) use the same quiz frontend. The root files in this repository are the build served by GitHub Pages.
 
-## Source
+The GitHub Pages edition opens practice directly on GitHub Pages. When signing in, it uses the School Abhyaas sign-in service and returns to GitHub Pages with a session for this edition. Both editions use the same accounts. Quiz progress is stored per browser and address. Live room codes belong to the edition where the host created them.
 
-The `web/` directory contains the public frontend from the latest published version, including the question bank, styles, role picker, progress screens and mobile layout. The Admin verification and shared Live Quiz rooms require the separately hosted server. The Admin password and signing secrets are never included here.
-
-GitHub Pages uses the root redirect to open the complete running application. Directly serving the frontend from the `web/` directory without its server will not provide the Admin and Live Quiz endpoints. Changes to these files must be deployed to the application host to appear on the live website.
-
-The original login-based version is preserved on branch `previous-login-version`. Browser-local data belongs to the site origin where it was saved; switching domains creates a separate local storage area.
+The live backend and its credentials are managed separately. The GitHub Pages frontend is exported by the main project with `npm run build:pages`. The previous site files remain in repository history and the `previous-login-version` branch.

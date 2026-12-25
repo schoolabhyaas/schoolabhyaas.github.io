@@ -2,27 +2,34 @@
 'use strict';
 const names = { student:'Student', teacher:'Teacher', class:'Class Quiz', admin:'Admin' };
 const root = new URL('.', document.currentScript.src);
-let id;
-try { id = sessionStorage.getItem('abhyaas.tabRole') || localStorage.getItem('abhyaas.role'); } catch {}
-if (!Object.hasOwn(names,id) || (id === "admin" && window.AbhyaasAdminActive !== true)) {
+const session = window.AbhyaasAccount;
+const baseRole = window.AbhyaasAdminActive === true ? 'admin' : session?.role;
+const params = new URLSearchParams(location.search);
+if (!Object.hasOwn(names,baseRole)) {
   document.documentElement.style.visibility = 'hidden';
-  const rolePage = new URL('roles.html',root);
-  const code = new URLSearchParams(location.search).get('code');
-  if (code) rolePage.searchParams.set('code',code);
-  location.replace(rolePage);
+  const login = new URL('login',root);
+  const code = params.get('code');
+  if (/^\d{6}$/.test(code || '')) login.searchParams.set('code',code);
+  location.replace(login);
   return;
 }
-sessionStorage.setItem('abhyaas.tabRole',id);
+const accountId = baseRole === 'admin' ? null : session?.id;
+const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
+if (params.get('mode') === 'class') sessionStorage.setItem(classKey,'1');
+if (params.get('mode') === 'default') sessionStorage.removeItem(classKey);
+const classMode = sessionStorage.getItem(classKey) === '1' && !location.pathname.endsWith('/live.html');
+const id = classMode ? 'class' : baseRole;
+const profileId = role => accountId ? accountId+'.'+role : role;
 const MAX_RESULTS = 3000;
 const normal = s => String(s || '').toLowerCase();
 const display = key => names[key] || key;
 const accountFor = role => {
-  const profile = JSON.parse(localStorage.getItem('aa.profile.'+role) || '{}');
+  const profile = JSON.parse(localStorage.getItem('aa.profile.'+profileId(role)) || '{}');
   return {id:role,role,name:profile.nickname || names[role]};
 };
 const users = Object.fromEntries(Object.keys(names).map(role=>[role,accountFor(role)]));
 const account = users[id];
-const prefix = 'abhyaas.data.';
+const prefix = accountId ? 'abhyaas.data.'+accountId+'.' : 'abhyaas.data.';
 const store = {
   async get(key,options) {
     const value=localStorage.getItem(prefix+key);
@@ -312,7 +319,7 @@ async function readResults(store, ids) {
 function quizExtras(id, account) {
   const admin = account.role === "admin";
   return `<div id="aaHello" role="status"><b>Hi, ${esc(account.name)}!</b> <span id="aaGreeting"></span></div>
-<div id="aaBar" data-quiz-mode="${account.role === "class" ? "class" : canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile and role">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${account.role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
+<div id="aaBar" data-quiz-mode="${account.role === "class" ? "class" : canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${account.role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
 <div id="aaPlay"><button type="button" id="aaReportBtn" title="Report a problem with this question">⚠️ Report</button><button type="button" id="aaProjBtn" title="Big screen mode for a projector">📽️ Projector</button></div>
 <div id="aaShop" class="aaShopWrap" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaShopT" style="max-width:720px"><div class="aaTop2"><h2 id="aaShopT" style="margin:0">⚡ Power-up shop</h2><span id="aaShopInfo"></span></div><div id="aaShopBody"></div><div style="text-align:right"><button type="button" id="aaShopClose">Back to quiz</button></div></div></div>
 <div id="aaModal" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaMT"><h2 id="aaMT"></h2><p id="aaMQ"></p>
@@ -680,7 +687,13 @@ function localPage(title,body,wide=false) {
   return new Response(html,{headers:{'Content-Type':'text/html'}});
 }
 function profilePage(){
-  return localPage('Profile','<div class="brand"><img width="30" src="favicon.svg" alt="">Abhyaas</div><h1>'+esc(names[id])+'</h1><a class="go" href="/">Home</a><div class="links"><a href="/roles.html">Switch role</a>'+(id==='admin'?'<a href="/__admin">Admin panel</a>':'')+'</div>');
+  const classLink = classMode ? '<a href="/?mode=default">Exit Class Quiz</a>' : '<a href="/?mode=class">Class Quiz</a>';
+  const accountLink = accountId || baseRole === 'admin'
+    ? '<form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form>'
+    : '<a href="/login">Log in or sign up</a>';
+  const adminLink = id === 'admin' ? '<a href="/__admin">Admin panel</a>' : '';
+  return localPage('Profile','<div class="brand"><img width="30" src="favicon.svg" alt="">Abhyaas</div><h1>'+
+    esc(names[id])+'</h1><a class="go" href="/">Home</a><div class="links">'+classLink+adminLink+accountLink+'</div>');
 }
 async function dashboard(request){
   if(id!=='admin')return profilePage();
@@ -723,7 +736,7 @@ async function dashboard(request){
   const cards=assignments.map(a=>'<div class="top"><span>'+esc(a.chapter)+' · Test '+a.test+' · '+(a.for==='class'?'Class Quiz':'Student')+(a.due?' · Due '+esc(a.due):'')+'</span>'+button('remove','created',a.created,'Remove')+'</div>').join('');
   const feedback=reports.slice().reverse().map(r=>'<div class="top"><p>'+esc(r.ctx?.question||r.reason||'Suggestion')+' '+esc(r.note)+'</p>'+button('resolve','report',r.rid,r.fixed?'Reopen':'Mark resolved')+'</div>').join('');
   const rows=results.map(r=>'<tr><td>'+esc(new Date(r.time).toLocaleDateString())+'</td><td>'+esc(names[r.user])+'</td><td>'+esc(r.chapter||'Practice')+'</td><td>'+esc(r.mode)+'</td><td>'+r.score+' / '+r.total+'</td></tr>').join('');
-  return localPage('Admin',`<main class="wrap"><div class="top"><h1>Admin</h1><nav class="nav"><a class="lnk" href="/">Home</a><a class="lnk" href="/me/#class">Class quizzes</a><a class="lnk" href="/roles.html">Switch role</a></nav></div>
+  return localPage('Admin',`<main class="wrap"><div class="top"><h1>Admin</h1><nav class="nav"><a class="lnk" href="/">Home</a><a class="lnk" href="/me/#class">Class quizzes</a><form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form></nav></div>
     <p>These settings and scores apply to this browser only.</p>${msg?'<p class="ok" role="status">'+msg+'</p>':''}
     <section class="box"><h2>Announcement</h2><form action="/__admin" method="post"><input type="hidden" name="action" value="settings">
     <input name="message" aria-label="Announcement" maxlength="250" value="${esc(settings.announcement?.text||'')}" placeholder="Message for the home page">
@@ -747,7 +760,7 @@ async function handle(request){
     return new Response(csv.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n'),{headers:{'Content-Disposition':'attachment; filename="Abhyaas-scores.csv"'}});
   }
   if(path==='/__extras')return new Response(quizExtras(id,account));
-    if (path === "/__api/me") return json({ id, userId: display(id), name: account.name, role: account.role });
+    if (path === "/__api/me") return json({ id: profileId(id), userId: display(id), name: account.name, role: account.role });
 
   if (path === "/__api/result" && request.method === "POST") {
     if (!store) return json({ error: "Saving is not available." }, 503);
@@ -943,17 +956,20 @@ async function handle(request){
   return json({error:'Unknown local action.'},404);
 }
 const requestLive=async (url,options)=>{
-  let key=sessionStorage.getItem('live.session.'+id);
-  if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+id,key);}
+  let key=sessionStorage.getItem('live.session.'+profileId(id));
+  if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+profileId(id),key);}
   const headers=new Headers(options?.headers);
   headers.set('X-Player',key);
-  headers.set('X-Role',id);
   const body=options?.body?JSON.parse(options.body):null;
   if(body && (url==='/__live/join'||url==='/__live/create')){
     body.name=account.name;
     body.inv=(await getWallet(store,id)).inv;
   }
-  const response=await fetch(new URL(url.replace('/__live/','/room/'),root),{...options,headers,body:body?JSON.stringify(body):undefined});
+  const path=url.replace('/__live/','/room/');
+  const requestOptions={...options,headers,body:body?JSON.stringify(body):undefined};
+  const response=window.AbhyaasPages
+    ? await window.AbhyaasPages.room(path,requestOptions)
+    : await fetch(new URL(path,root),requestOptions);
   if(response.ok && url==='/__live/power'){
     const wallet=await getWallet(store,id);
     wallet.inv[body.item]=Math.max(0,(wallet.inv[body.item]||0)-1);
@@ -981,5 +997,5 @@ async function route(path,options){
   if(options?.method==='POST' && navigator.locks)return navigator.locks.request('abhyaas.write',task);
   return task();
 }
-window.AbhyaasLocal={id,route,livePub};
+window.AbhyaasLocal={id:profileId(id),route,livePub};
 })();

@@ -9,7 +9,7 @@
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function $(s) { return document.querySelector(s); }
-  function api(u, opt) { return fetch(u, Object.assign({ credentials: 'same-origin' }, opt || {})).then(function (r) { if (r.status === 401) { AA.go('/roles.html'); throw 0; } if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ''); }); return r.json(); }); }
+  function api(u, opt) { return fetch(u, Object.assign({ credentials: 'same-origin' }, opt || {})).then(function (r) { if (r.status === 401) { AA.go('/login'); throw 0; } if (!r.ok) return r.json().catch(function () { return {}; }).then(function (j) { throw new Error(j.error || ''); }); return r.json(); }); }
   function color(p) { return p >= 75 ? '#1fb57f' : p >= 50 ? '#f5b83d' : '#e5485f'; }
   function when(t) { try { return new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: 'numeric', minute: '2-digit' }); } catch (e) { return t; } }
 
