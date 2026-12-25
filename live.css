@@ -44,3 +44,5 @@ table{width:100%;border-collapse:collapse}td,th{padding:9px 10px;text-align:left
 
 .opt b{background:rgba(255,255,255,.92);color:#0b1d31}
 .opt.right{background:#178f63}
+
+a.btn{display:inline-block;margin-top:10px;text-decoration:none}

@@ -111,3 +111,7 @@
 /* Power-up shop: always fits the screen, with its close button in view. */
 .aaBox{max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box}
 #aaShop .aaBox>div:last-child{position:sticky;bottom:-22px;background:#192939;padding:10px 0 14px}
+/* While a popup is open, nothing floats over it. */
+body:has(#layer:not([hidden]):not(:empty)) :is(#aaMobileToggle,#aaHello){display:none!important}
+/* On phones the greeting sits at the bottom, clear of the heading. */
+@media(max-width:750px){#aaHello{top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))}}

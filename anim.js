@@ -49,7 +49,8 @@
         add('choices', '', '#game .choices > *', 'up', 500, 80);
         add('study', text('.aaStudyPage h1'), '.aaStudyPage :is(h1,h2,details,p)', 'up', 0, 50);
       } else if ($('#game .results')) {
-        var score = text('#game .stats'), pct = +((score.match(/(\d+)%/) || [])[1] || 0);
+        var score = text('#game .resultTop'), pct = 0;                                  // never use the counting numbers themselves as the key
+        document.querySelectorAll('#game .stats b').forEach(function (e) { var v = (real.get(e) || e.textContent).match(/^(\d+)%$/); if (v) pct = +v[1]; });
         add('title', score, '#game .resultTop > *', 'drop', 0, 90); add('stats', score, '#game .stats > div', 'flip', 250, 110); add('count', score, '#game .stats b', 'count', 250);
         add('actions', score, '#game .resultActions > *', 'pop', 750, 80); add('review', score, '#game .revisionBoard', 'up', 850);
         add('board', text('#aaBoard .aaTabs .on'), '#aaBoard tbody tr', 'side', 200, 70);
@@ -101,9 +102,12 @@
     document.documentElement.appendChild(box);
     setTimeout(function () { box.remove(); }, big ? 3800 : 1500);
   }
+  var real = new WeakMap();                                                        // the true text of every number that is counting up
   function countUp(el, wait) {
-    if (calm || el.children.length) return;
+    if (calm || el.children.length || real.has(el)) return;
     var full = el.textContent, m = full.match(/^(\D*)(\d+)(.*)$/); if (!m || +m[2] < 2 || +m[2] > 99999) return;
+    real.set(el, full);
+    setTimeout(function () { if (el.firstChild === node) node.data = full; }, wait + 900);   // always ends on the true number
     var node = el.firstChild, begin = performance.now() + wait;
     (function step(now) {
       if (!el.isConnected || el.firstChild !== node) return;
