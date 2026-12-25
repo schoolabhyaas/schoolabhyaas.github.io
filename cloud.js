@@ -53,7 +53,7 @@
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     localStorage.setItem(PENDING, JSON.stringify({ verifier, code: isCode(code) ? code : '' }));
-    location.assign(AUTH + '/authorize?' + new URLSearchParams({ provider: name, redirect_to: location.origin + '/login/', code_challenge: challenge, code_challenge_method: 's256' }));
+    location.assign(AUTH + '/authorize?' + new URLSearchParams({ provider: name, redirect_to: location.origin + '/login/', code_challenge: challenge, code_challenge_method: 's256', ...(name === 'azure' ? { scopes: 'email' } : {}) }));
   }
   // Coming back from Google, GitHub or the link in a confirmation email. Resolves to false when there is nothing to finish.
   async function finish() {

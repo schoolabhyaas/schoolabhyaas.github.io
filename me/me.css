@@ -73,3 +73,15 @@ details.panel>summary{cursor:pointer;line-height:1.6}
 .powbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:12px 0 4px}.powbar button:disabled{opacity:.4;cursor:default}
 .opt.gone{visibility:hidden}
 #toast{position:fixed;left:50%;top:16px;transform:translateX(-50%);z-index:120;padding:10px 18px;border-radius:999px;background:#ffd25c;color:#122131;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3)}#toast[hidden]{display:none}
+
+/* Practice options: same colours as the quiz */
+.opts .opt:nth-child(1):not(.right):not(.wrong){background:#9a6a14;border-color:#c99433;color:#fff}
+.opts .opt:nth-child(2):not(.right):not(.wrong){background:#2a68b8;border-color:#5b97e4;color:#fff}
+.opts .opt:nth-child(3):not(.right):not(.wrong){background:#7349b8;border-color:#a07ce0;color:#fff}
+.opts .opt:nth-child(4):not(.right):not(.wrong){background:#127784;border-color:#35a9b8;color:#fff}
+.opts .opt:not(.right):not(.wrong) b{background:rgba(255,255,255,.92);color:#0b1d31}
+.opts .opt:hover:not(:disabled){border-color:#fff}
+.opts .opt.right{background:#178f63;border-color:#8fe0b4;color:#fff}
+.opts .opt.wrong{background:#b3243c;border-color:#ffa4b3;color:#fff}
+.opts .opt:is(.right,.wrong) b{background:rgba(255,255,255,.92);color:#0b1d31}
+.opts:has(.right) .opt:not(.right):not(.wrong){opacity:.4}

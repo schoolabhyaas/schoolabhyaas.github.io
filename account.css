@@ -111,6 +111,7 @@ h1 {
 }
 .provider-list button svg { flex: none; }
 .provider-list button[aria-disabled="true"] { color: #c9d0d7; }
+.provider-list button[hidden] { display: none; }
 .provider-list button:hover { background: #233f5e; border-color: #5486c0; }
 .divider { display: flex; align-items: center; gap: .65rem; color: var(--muted); margin: .85rem 0 .55rem; font-size: .88rem; }
 .divider::before, .divider::after { content: ""; height: 1px; flex: 1; background: var(--edge); }

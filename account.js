@@ -67,7 +67,9 @@ schoolForm.addEventListener('submit', event => {
   run(schoolStatus, 'Logging in…', () => pages.school(schoolForm.elements.username.value, schoolForm.elements.password.value, code));
 });
 pages.providers().then(on => {
-  if (on) for (const button of socialForm.querySelectorAll('button')) if (!on[button.value]) button.setAttribute('aria-disabled', 'true');
+  if (!on) return;
+  socialForm.querySelector('[value="azure"]').hidden = !on.azure;   // shows by itself once Microsoft is switched on in Supabase
+  if (!on.google) socialForm.querySelector('[value="google"]').setAttribute('aria-disabled', 'true');
 }).catch(() => {});
 
 const returning = /access_token|error/.test(location.hash) || params.has('error') || (params.has('code') && !code);
