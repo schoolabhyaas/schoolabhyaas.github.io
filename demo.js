@@ -75,7 +75,7 @@
       if (b.dataset.do === 'close') { show(false); open.focus(); }
       if (b.dataset.do === 'powers') D.fillPowers().then(function () { b.textContent = 'Added'; setTimeout(function () { location.reload(); }, 500); });
       if (b.dataset.do === 'reset') { clear(); sessionStorage.removeItem('abhyaas.demo.role'); sessionStorage.removeItem('abhyaas.classMode.demo'); home('student'); }
-      if (b.dataset.do === 'exit') { sessionStorage.removeItem('abhyaas.pages.session'); location.href = '/login/'; }
+      if (b.dataset.do === 'exit') { window.AbhyaasPages.signOut(); }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();

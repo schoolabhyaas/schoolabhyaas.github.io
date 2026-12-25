@@ -7,7 +7,7 @@
   <title>Log in or sign up · School Abhyaas</title>
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/account.css?v=2">
-  <script src="/pages-client.js?v=2"></script><script src="/account.js" defer></script>
+  <script src="/cloud.js?v=1"></script><script src="/account.js?v=3" defer></script>
 </head>
 <body>
   <header class="site-header">
@@ -55,13 +55,15 @@
         </form>
         <p class="status" id="account-status" role="status" hidden></p>
 
-        <details class="admin">
-          <summary>School admin login</summary>
-          <form id="admin-form" method="post" action="/admin/login">
-            <label for="admin-password">Admin password</label>
-            <input id="admin-password" name="password" type="password" autocomplete="current-password" required maxlength="256">
-            <button type="submit" class="secondary">Log in as admin</button>
-            <p class="status" id="admin-status" role="status" hidden></p>
+        <details class="admin" id="school-login">
+          <summary>School login (Roll no., Class, Teacher or Admin)</summary>
+          <form id="school-form" method="post">
+            <label for="username">User ID</label>
+            <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. Roll5" required maxlength="40">
+            <label for="school-password">Password</label>
+            <input id="school-password" name="password" type="password" autocomplete="current-password" required maxlength="60">
+            <button type="submit" class="secondary">Log in with school ID</button>
+            <p class="status" id="school-status" role="status" hidden></p>
           </form>
         </details>
       </div>

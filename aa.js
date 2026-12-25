@@ -298,11 +298,11 @@
     if (path) history.replaceState(null, '', BASE + 'app.html?p=' + encodeURIComponent(path) + (location.hash || ''));
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
   }
-  function answer(r,path) { return r.text().then(function(t){render(t,path);}); }
+  function answer(r,path) { var to=r.headers.get('x-aa-redirect'); if(to){go(to);return;} if(!r.ok&&r.status!==400)throw new Error('server'); return r.text().then(function(t){render(t,path);}); }
   function loadApp(){
     var p=new URLSearchParams(location.search).get('p') || '/__account';
-    if(p!=='/__admin' && p!=='/__account')p='/__account';
-    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not load local data. Check your browser storage settings.</p>'; });
+    if(p!=='/__account' && !/^\/__admin(\/student\?id=[a-z0-9._-]+)?$/.test(p))p='/__account';
+    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not load this page. Check the internet and refresh.</p>'; });
   }
   if (MODE === 'app') {
     document.addEventListener('submit', function (e) {
@@ -313,7 +313,7 @@
       if ((f.method || 'get').toLowerCase() === 'get') { go(action + '?' + new URLSearchParams(new FormData(f)).toString()); return; }
       var b = f.querySelectorAll('button[type=submit],button:not([type])'); b.forEach(function (x) { x.disabled = true; });
       fetch(action, { method: 'POST', body: new FormData(f) }).then(function (r) { return answer(r, action); })
-        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not save in this browser.'); });
+        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not save. Check the internet and try again.'); });
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadApp); else loadApp();
     return;

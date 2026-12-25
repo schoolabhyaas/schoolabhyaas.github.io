@@ -312,11 +312,11 @@
   var btab = 'week';
   function renderBoard() {
     if (!BOARD) {
-      app.innerHTML = '<h1>Browser leaderboard</h1><div class="panel"><p class="muted">Loading…</p></div>';
-      api('/__api/leaderboard').then(function (d) { BOARD = d; if (tab === 'board') renderBoard(); }).catch(function () { app.innerHTML = '<h1>Browser leaderboard</h1><div class="panel"><p>Could not load the leaderboard.</p></div>'; });
+      app.innerHTML = '<h1>Class leaderboard</h1><div class="panel"><p class="muted">Loading…</p></div>';
+      api('/__api/leaderboard').then(function (d) { BOARD = d; if (tab === 'board') renderBoard(); }).catch(function () { app.innerHTML = '<h1>Class leaderboard</h1><div class="panel"><p>Could not load the leaderboard.</p></div>'; });
       return;
     }
-    var d = BOARD, h = '<h1>Browser leaderboard</h1>';
+    var d = BOARD, h = '<h1>Class leaderboard</h1>';
     if (!d.enabled && !d.week) { app.innerHTML = h + '<div class="panel"><p>The leaderboard is turned off.</p></div>'; return; }
     var B = btab === 'all' ? d.all : d.week;
     h += '<div class="seg" style="max-width:320px;margin:0 0 14px"><button type="button" data-btab="week" class="' + (btab === 'week' ? 'on' : '') + '">This week</button><button type="button" data-btab="all" class="' + (btab === 'all' ? 'on' : '') + '">All time</button></div>';

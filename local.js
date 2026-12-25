@@ -1,5 +1,6 @@
 (function () {
 'use strict';
+if (window.AbhyaasLocal) return;   // signed in: cloud.js uses the shared data instead
 const names = { student:'Student', teacher:'Teacher', class:'Class Quiz', admin:'Admin' };
 const root = new URL('.', document.currentScript.src);
 const session = window.AbhyaasAccount;
@@ -484,7 +485,7 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
  function boardHtml(d){
   if(!d||(!d.enabled&&ME!=='admin'))return '';
   var B=boardTab==='all'?d.all:d.week;
-  var h='<div class="panel" id="aaBoard"><h2>🏆 Browser leaderboard</h2><div class="aaTabs"><button type="button" data-aab="week" class="'+(boardTab==='week'?'on':'')+'">This week</button><button type="button" data-aab="all" class="'+(boardTab==='all'?'on':'')+'">All time</button></div>';
+  var h='<div class="panel" id="aaBoard"><h2>🏆 Class leaderboard</h2><div class="aaTabs"><button type="button" data-aab="week" class="'+(boardTab==='week'?'on':'')+'">This week</button><button type="button" data-aab="all" class="'+(boardTab==='all'?'on':'')+'">All time</button></div>';
   if(!d.enabled)h+='<p style="opacity:.75">Only you (admin) can see this; it is off for students.</p>';
   if(B.me)h+=B.me.rank?'<p>You are <b>'+(MEDAL[B.me.rank-1]||'#'+B.me.rank)+'</b> of '+B.players+' with <b>'+B.me.points+' points</b>'+(B.me.coins!=null?' and <b>🪙 '+B.me.coins+' coins</b>':'')+'.</p>':'<p>Answer practice questions correctly to get points. You have 0 so far'+(boardTab==='week'?' this week':'')+'.</p>';
   if(d.improved&&boardTab==='week')h+='<p>📈 Most improved this week: <b>'+esc(d.improved.name)+'</b> (+'+d.improved.up+' points on last week)</p>';
@@ -959,48 +960,21 @@ async function handle(request){
 }
 const requestLive=async (url,options)=>{
   if(isDemo && url==='/__live/create')return json({error:'This is the demo. Log in as a teacher to host a real Live Quiz.'},403);
-  let key=sessionStorage.getItem('live.session.'+profileId(id));
-  if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+profileId(id),key);}
   const headers=new Headers(options?.headers);
-  headers.set('X-Player',key);
   const body=options?.body?JSON.parse(options.body):null;
   if(body && (url==='/__live/join'||url==='/__live/create')){
-    body.name=account.name;
-    body.inv=isDemo ? {} : (await getWallet(store,id)).inv;   // demo power-ups never reach a real room
+    body.name=body.name||account.name;
   }
-  const path=url.replace('/__live/','/room/');
-  const requestOptions={...options,headers,body:body?JSON.stringify(body):undefined};
-  const response=window.AbhyaasPages
-    ? await window.AbhyaasPages.room(path,requestOptions)
-    : await fetch(new URL(path,root),requestOptions);
-  if(response.ok && url==='/__live/power'){
-    const wallet=await getWallet(store,id);
-    wallet.inv[body.item]=Math.max(0,(wallet.inv[body.item]||0)-1);
-    await store.setJSON('wallet/'+id,wallet);
-  }
-  return response;
+  return window.AbhyaasPages.guestLive(url,{...options,headers,body:body?JSON.stringify(body):undefined});
 };
-async function livePub(code){
-  const response=await requestLive('/__live/view?code='+encodeURIComponent(code));
-  if(!response.ok)return null;
-  const data=await response.json();
-  if(data.result){
-    const key='results/'+id;
-    const rows=await getJSON(store,key,[]);
-    if(!rows.some(r=>r.runId===data.result.runId)){
-      rows.push(data.result);
-      await store.setJSON(key,rows.slice(-MAX_RESULTS));
-    }
-  }
-  return data;
-}
+const livePub=code=>window.AbhyaasPages.livePub(code);
 async function route(path,options){
   if(path.startsWith('/__live/'))return requestLive(path,options);
   const task=()=>handle(new Request(new URL(path,root),options));
   if(options?.method==='POST' && navigator.locks)return navigator.locks.request('abhyaas.write',task);
   return task();
 }
-window.AbhyaasLocal={id:profileId(id),route,livePub};
+window.AbhyaasLocal={id:profileId(id),route,livePub,guest:true};
 if(isDemo)window.AbhyaasLocal.demo={
   role:id,
   name:account.name,

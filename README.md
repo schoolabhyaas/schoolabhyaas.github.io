@@ -1,7 +1,10 @@
-# School Abhyaas
+# Abhyaas
 
-The [GitHub Pages edition](https://schoolabhyaas.github.io/) and the [school domain edition](https://schoolabhyaas.in/) use the same quiz frontend. The root files in this repository are the build served by GitHub Pages.
+Class 6 quiz site. The files in the root folder are the site (GitHub Pages). Accounts, scores, coins and Live Quiz are kept in Supabase.
 
-The GitHub Pages edition opens practice directly on GitHub Pages. When signing in, it uses the School Abhyaas sign-in service and returns to GitHub Pages with a session for this edition. Both editions use the same accounts. Quiz progress is stored per browser and address. Live room codes belong to the edition where the host created them.
+- `cloud.js`: sign-in (school ID, Google, GitHub, email) and the connection to Supabase
+- `local.js`, `demo.js`: guests and demo mode, kept only in the visitor's browser
+- `aa.js`: sidebar and page tools
+- `server/`: the Supabase Edge Function `api` and the `live_get` database function
 
-The live backend and its credentials are managed separately. The GitHub Pages frontend is exported by the main project with `npm run build:pages`. The previous site files remain in repository history and the `previous-login-version` branch.
+No names, passwords or scores are stored in this repository. The earlier site is in the `previous-login-version` branch.
