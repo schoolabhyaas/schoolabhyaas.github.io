@@ -3,7 +3,7 @@
 (function () {
   'use strict';
   if (!window.AbhyaasAccount || !window.AbhyaasAccount.demo) return;
-  var DATA = 'abhyaas.data.demo.', OWN = [DATA, 'aa.profile.demo.', 'quizvolt6.v1.demo.'];
+  var DATA = 'abhyaas.data.demo.', OWN = [DATA, 'aa.intro.demo.', 'aa.profile.demo.', 'quizvolt6.v1.demo.'];
   var classmates = { demo1: 'Sample Asha', demo2: 'Sample Kabir', demo3: 'Sample Meera', demo4: 'Sample Rohan', demo5: 'Sample Zoya' };
   window.AbhyaasDemo = { classmates: classmates };
 

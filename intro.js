@@ -1,0 +1,106 @@
+/* The welcome tour. It opens on the home page the first time each person signs in on a device,
+   and again from Help > "Show the introduction again" (/?intro=1). */
+(function () {
+  'use strict';
+  var A = window.AbhyaasLocal; if (!A || A.guest && !A.demo) return;
+  var KEY = 'aa.intro.' + A.id, again = /[?&]intro=1/.test(location.search);
+  var done = function () { try { return localStorage.getItem(KEY); } catch (e) { return 1; } };
+  if (again) history.replaceState(null, '', location.pathname);
+  if (!again && done()) return;
+
+  var rail = function (label) { return '#aaBar > [aria-label^="' + label + '"]'; };
+  var CHAPTERS = '#game .subjectTab,#game .chapter';
+  var help = ['You’re ready!', 'Open <b>Help</b> to see this introduction again.', rail('Help')];
+  function steps(me) {
+    var hi = 'Welcome, ' + me.name + '!', s;
+    if (me.role === 'admin') s = [
+      [hi, 'You run Abhyaas for the class. Here is a quick look around.'],
+      ['Admin panel', 'Add and approve students, change passwords, assign tests, show a message and download scores.', rail('Admin')],
+      ['Host a Live Quiz', 'Get a 6-digit code. Students join and answer on their own devices.', rail('Host')], help];
+    else if (me.role === 'teacher') s = [
+      [hi, 'Practise and play Class 6 quizzes with your class. Here is a quick look around.'],
+      ['Host a Live Quiz', 'Pick the questions and share the 6-digit code. Students join and answer on their own devices.', rail('Host')],
+      ['Pick a chapter', 'Choose a subject, then a chapter, to see its tests.', CHAPTERS],
+      ['Leaderboard', 'See who has the most points this week and overall.', rail('Leaderboard')], help];
+    else if (me.role === 'class') s = [
+      [hi, 'This account is for playing together on the class screen.'],
+      ['Pick a chapter', 'Choose a subject, then a chapter.', CHAPTERS],
+      ['Play as a class', 'Choose <b>Class Quiz</b>, then Team-wise or Roll no. wise. Everyone gets a turn.', '#game .choices'],
+      ['See what to revise', 'My progress shows your class quizzes and the questions the class got wrong.', rail('My progress')], help];
+    else s = [
+      [hi, 'Practise Class 6 Physics, Chemistry, Biology and Maths. Here is a quick look around.' + (me.pending ? ' You can start now. The class leaderboard opens after the admin approves you.' : '')],
+      ['Pick a chapter', 'Choose a subject, then a chapter.', CHAPTERS],
+      ['Start a test', 'Choose how many questions you want. Right answers earn points and coins.', '#game .choices'],
+      ['See how you are doing', 'My progress has your scores, your mistakes to practise and your badges. The Leaderboard shows the class ranking.', rail('My progress')],
+      ['Spend your coins', 'Buy power-ups like 50:50, Hint and Extra time.', rail('Coin') + ',#aaCoins'],
+      ['Join a Live Quiz', 'When your teacher hosts a quiz, open this and type the 6-digit code.', rail('Join Live')], help];
+    if (matchMedia('(max-width:750px)').matches) {                                    // phones: the sidebar is behind the menu button
+      var side = s.filter(function (x) { return x[2] && x[2].indexOf('#aaBar') === 0 && x !== help; });
+      s = s.filter(function (x) { return side.indexOf(x) < 0 && x !== help; });
+      s.push(['Everything else is in the menu', '<ul>' + side.map(function (x) { return '<li><b>' + x[0] + '.</b> ' + x[1] + '</li>'; }).join('') + '</ul>Open <b>Help</b> there to see this again.', '#aaMobileToggle']);
+    }
+    return s;
+  }
+
+  var CSS = 'body:has(#aaIntro) #aaHello{display:none}#aaIntro{position:fixed;inset:0;width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:transparent;overflow:hidden;color:#fff;font:1rem/1.5 Rubik,system-ui,sans-serif}#aaIntro::backdrop{background:transparent}' +
+    '#aaIntro *{box-sizing:border-box}#aaIntro .hole{position:absolute;border-radius:16px;box-shadow:0 0 0 200vmax rgba(5,13,24,.76),0 0 0 3px #ffd25c inset;transition:left .3s,top .3s,width .3s,height .3s}#aaIntro .hole.none{box-shadow:0 0 0 200vmax rgba(5,13,24,.76)}' +
+    '#aaIntro .card{position:absolute;width:min(360px,calc(100vw - 24px));max-height:calc(100dvh - 24px);overflow:auto;padding:20px;border-radius:18px;background:#1d3752;border:1px solid #4a6f97;box-shadow:0 18px 50px rgba(0,0,0,.45);transition:left .3s,top .3s}' +
+    '#aaIntro h2{margin:0 0 6px;font-size:1.3rem;line-height:1.25;color:#fff;text-wrap:balance}#aaIntro p{margin:0;color:#d8e4f1}#aaIntro ul{margin:0 0 8px;padding-left:20px}#aaIntro li{margin:0 0 6px}#aaIntro b{color:#fff}' +
+    '#aaIntro .foot{display:flex;align-items:center;gap:8px;margin-top:16px}#aaIntro .n{margin-right:auto;font-size:.85rem;color:#b9cce0;white-space:nowrap}' +
+    '#aaIntro button{font:inherit;font-weight:600;min-height:44px;padding:8px 14px;border-radius:11px;border:1px solid transparent;background:transparent;color:#fff;cursor:pointer}#aaIntro button:hover{background:#ffffff1f}#aaIntro .next{background:#ffd25c;color:#0b1d31;font-weight:700}#aaIntro .next:hover{background:#ffdd80}#aaIntro button:focus-visible{outline:3px solid #fff;outline-offset:2px}' +
+    '@media(prefers-reduced-motion:reduce){#aaIntro .hole,#aaIntro .card{transition:none}}';
+  var esc = function (t) { var d = document.createElement('i'); d.textContent = t; return d.innerHTML; };
+
+  function open(me) {
+    me.name = esc(me.name || 'there');
+    var list = steps(me).filter(function (x) { return !x[2] || visible(x[2]).length; }), at = 0, back = document.activeElement;
+    var box = document.createElement('dialog'); box.id = 'aaIntro'; box.setAttribute('aria-labelledby', 'aaIntroTitle');
+    box.innerHTML = '<style>' + CSS + '</style><div class="hole none"></div><div class="card"><h2 id="aaIntroTitle" tabindex="-1"></h2><div aria-live="polite" class="t"></div><div class="foot"><span class="n"></span><button type="button" class="skip"></button><button type="button" class="next"></button></div></div>';
+    document.body.appendChild(box);
+    var hole = box.querySelector('.hole'), card = box.querySelector('.card'), skip = box.querySelector('.skip'), next = box.querySelector('.next');
+    function place() {
+      var els = list[at][2] ? visible(list[at][2]) : [], W = innerWidth, H = innerHeight, w = card.offsetWidth, h = card.offsetHeight, x, y;
+      hole.classList.toggle('none', !els.length);
+      if (!els.length) { hole.style.cssText = 'left:' + W / 2 + 'px;top:' + H / 2 + 'px;width:0;height:0'; x = (W - w) / 2; y = (H - h) / 2; }
+      else {
+        var r = { l: 1e9, t: 1e9, r: 0, b: 0 };
+        els.forEach(function (e) { var q = e.getBoundingClientRect(); r.l = Math.min(r.l, q.left); r.t = Math.min(r.t, q.top); r.r = Math.max(r.r, q.right); r.b = Math.max(r.b, q.bottom); });
+        r = { l: Math.max(4, r.l - 8), t: Math.max(4, r.t - 8), r: Math.min(W - 4, r.r + 8), b: Math.min(H - 4, r.b + 8) };
+        hole.style.cssText = 'left:' + r.l + 'px;top:' + r.t + 'px;width:' + (r.r - r.l) + 'px;height:' + (r.b - r.t) + 'px';
+        if (r.r - r.l < 260 && r.r + 14 + w < W) { x = r.r + 14; y = r.t; }             // beside a small thing
+        else { x = (r.l + r.r - w) / 2; y = r.b + 14 + h < H ? r.b + 14 : r.t - 14 - h > 0 ? r.t - 14 - h : H - h - 12; }
+      }
+      card.style.left = Math.max(12, Math.min(x, W - w - 12)) + 'px'; card.style.top = Math.max(12, Math.min(y, H - h - 12)) + 'px';
+    }
+    function show() {
+      var s = list[at], last = at === list.length - 1;
+      box.querySelector('h2').innerHTML = s[0]; box.querySelector('.t').innerHTML = s[1].indexOf('<ul>') === 0 ? s[1] : '<p>' + s[1] + '</p>';
+      box.querySelector('.n').textContent = at + 1 + ' of ' + list.length;
+      skip.textContent = at ? 'Back' : 'Skip'; next.textContent = last ? 'Start' : 'Next';
+      var el = s[2] && visible(s[2])[0]; if (el && !el.closest('#aaBar')) el.scrollIntoView({ block: 'center' });
+      place(); next.focus();
+    }
+    next.onclick = function () { if (at < list.length - 1) { at++; show(); } else box.close(); };
+    skip.onclick = function () { if (at) { at--; show(); } else box.close(); };
+    box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'ArrowRight') next.click(); if (e.key === 'ArrowLeft' && at) skip.click(); });
+    box.addEventListener('close', function () { try { localStorage.setItem(KEY, '1'); } catch (e) {} removeEventListener('resize', place); box.remove(); scrollTo(0, 0); if (back && back.isConnected) back.focus(); });
+    addEventListener('resize', place);
+    box.showModal(); show();
+  }
+  function visible(sel) { return Array.from(document.querySelectorAll(sel)).filter(function (e) { return e.getClientRects().length; }); }
+
+  // Wait until the home page and its sidebar are ready, and never interrupt a quiz that has already started.
+  function ready() {
+    var layer = document.getElementById('layer');
+    return document.body.classList.contains('lobby') && document.querySelector('#aaBar > a') && !(layer && !layer.hidden && layer.childElementCount);
+  }
+  addEventListener('load', function () {
+    fetch('/__api/me').then(function (r) { if (!r.ok) throw 0; return r.json(); }).then(function (me) {
+      if (me.role !== 'student') return me;
+      return fetch('/__api/leaderboard').then(function (r) { return r.json(); }).then(function (b) { me.pending = !!b.pending; return me; }, function () { return me; });
+    }).then(function (me) {
+      var tries = 0;
+      (function wait() { if (ready()) setTimeout(function () { if (ready()) open(me); }, 1300); else if (tries++ < 40) setTimeout(wait, 250); })();
+    }).catch(function () {});
+  });
+})();
