@@ -13,7 +13,8 @@ if (!Object.hasOwn(names,baseRole)) {
   location.replace(login);
   return;
 }
-const accountId = baseRole === 'admin' ? null : session?.id;
+const isDemo = session?.demo === true;
+const accountId = baseRole === 'admin' && !isDemo ? null : session?.id;
 const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
 if (params.get('mode') === 'class') sessionStorage.setItem(classKey,'1');
 if (params.get('mode') === 'default') sessionStorage.removeItem(classKey);
@@ -28,6 +29,7 @@ const accountFor = role => {
   return {id:role,role,name:profile.nickname || names[role]};
 };
 const users = Object.fromEntries(Object.keys(names).map(role=>[role,accountFor(role)]));
+if (isDemo) for (const [key,name] of Object.entries(window.AbhyaasDemo?.classmates || {})) users[key] = {id:key,role:'student',name};
 const account = users[id];
 const prefix = accountId ? 'abhyaas.data.'+accountId+'.' : 'abhyaas.data.';
 const store = {
@@ -688,7 +690,7 @@ function localPage(title,body,wide=false) {
 }
 function profilePage(){
   const classLink = classMode ? '<a href="/?mode=default">Exit Class Quiz</a>' : '<a href="/?mode=class">Class Quiz</a>';
-  const accountLink = accountId || baseRole === 'admin'
+  const accountLink = !isDemo && (accountId || baseRole === 'admin')
     ? '<form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form>'
     : '<a href="/login">Log in or sign up</a>';
   const adminLink = id === 'admin' ? '<a href="/__admin">Admin panel</a>' : '';
@@ -730,12 +732,12 @@ async function dashboard(request){
       await store.setJSON('reports',reports);
     }
   }
-  const results=await readResults(store,Object.keys(names));
+  const results=await readResults(store,Object.keys(users));
   const options=chapters.map((c,k)=>c.number?'<option value="'+k+'">'+esc(bank.subjects[c.subject]+' · '+c.title)+'</option>':'').join('');
   const button=(action,key,value,label)=>'<form action="/__admin" method="post"><input type="hidden" name="action" value="'+action+'"><input type="hidden" name="'+key+'" value="'+esc(value)+'"><button class="btn">'+label+'</button></form>';
   const cards=assignments.map(a=>'<div class="top"><span>'+esc(a.chapter)+' · Test '+a.test+' · '+(a.for==='class'?'Class Quiz':'Student')+(a.due?' · Due '+esc(a.due):'')+'</span>'+button('remove','created',a.created,'Remove')+'</div>').join('');
   const feedback=reports.slice().reverse().map(r=>'<div class="top"><p>'+esc(r.ctx?.question||r.reason||'Suggestion')+' '+esc(r.note)+'</p>'+button('resolve','report',r.rid,r.fixed?'Reopen':'Mark resolved')+'</div>').join('');
-  const rows=results.map(r=>'<tr><td>'+esc(new Date(r.time).toLocaleDateString())+'</td><td>'+esc(names[r.user])+'</td><td>'+esc(r.chapter||'Practice')+'</td><td>'+esc(r.mode)+'</td><td>'+r.score+' / '+r.total+'</td></tr>').join('');
+  const rows=results.map(r=>'<tr><td>'+esc(new Date(r.time).toLocaleDateString())+'</td><td>'+esc(isDemo ? users[r.user].name : names[r.user])+'</td><td>'+esc(r.chapter||'Practice')+'</td><td>'+esc(r.mode)+'</td><td>'+r.score+' / '+r.total+'</td></tr>').join('');
   return localPage('Admin',`<main class="wrap"><div class="top"><h1>Admin</h1><nav class="nav"><a class="lnk" href="/">Home</a><a class="lnk" href="/me/#class">Class quizzes</a><form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form></nav></div>
     <p>These settings and scores apply to this browser only.</p>${msg?'<p class="ok" role="status">'+msg+'</p>':''}
     <section class="box"><h2>Announcement</h2><form action="/__admin" method="post"><input type="hidden" name="action" value="settings">
@@ -755,8 +757,8 @@ async function handle(request){
   if(path==='/__account')return profilePage();
   if(path==='/__admin')return dashboard(request);
   if(path==='/__admin/scores.csv' && id==='admin'){
-    const rows=await readResults(store,Object.keys(names));
-    const csv=[['Date','Role','Chapter','Mode','Score','Total'],...rows.map(r=>[r.time,names[r.user],r.chapter,r.mode,r.score,r.total])];
+    const rows=await readResults(store,Object.keys(users));
+    const csv=[['Date','Role','Chapter','Mode','Score','Total'],...rows.map(r=>[r.time,isDemo ? users[r.user].name : names[r.user],r.chapter,r.mode,r.score,r.total])];
     return new Response(csv.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n'),{headers:{'Content-Disposition':'attachment; filename="Abhyaas-scores.csv"'}});
   }
   if(path==='/__extras')return new Response(quizExtras(id,account));
@@ -956,6 +958,7 @@ async function handle(request){
   return json({error:'Unknown local action.'},404);
 }
 const requestLive=async (url,options)=>{
+  if(isDemo && url==='/__live/create')return json({error:'This is the demo. Log in as a teacher to host a real Live Quiz.'},403);
   let key=sessionStorage.getItem('live.session.'+profileId(id));
   if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+profileId(id),key);}
   const headers=new Headers(options?.headers);
@@ -963,7 +966,7 @@ const requestLive=async (url,options)=>{
   const body=options?.body?JSON.parse(options.body):null;
   if(body && (url==='/__live/join'||url==='/__live/create')){
     body.name=account.name;
-    body.inv=(await getWallet(store,id)).inv;
+    body.inv=isDemo ? {} : (await getWallet(store,id)).inv;   // demo power-ups never reach a real room
   }
   const path=url.replace('/__live/','/room/');
   const requestOptions={...options,headers,body:body?JSON.stringify(body):undefined};
@@ -998,4 +1001,11 @@ async function route(path,options){
   return task();
 }
 window.AbhyaasLocal={id:profileId(id),route,livePub};
+if(isDemo)window.AbhyaasLocal.demo={
+  role:id,
+  name:account.name,
+  coins:async()=>(await coinsOf(store,'student')).coins,
+  async setCoins(n){const c=await coinsOf(store,'student');c.wallet.spent=c.earned-n+banked(c.wallet);await store.setJSON('wallet/student',c.wallet);},
+  async fillPowers(){const w=await getWallet(store,'student');for(const k of Object.keys(SHOP))if(k!=='bank'&&k!=='mystery')w.inv[k]=Math.max(w.inv[k]||0,3);await store.setJSON('wallet/student',w);},
+};
 })();

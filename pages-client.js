@@ -13,8 +13,11 @@
 
   const saved = read(sessionStorage, sessionKey);
   const session = saved && saved.expires > Date.now() ? saved : null;
-  window.AbhyaasAdminActive = session?.role === 'admin';
-  window.AbhyaasAccount = session?.role === 'guest' ? { role: 'student' } : session;
+  // Demo mode: everything is kept in this browser under its own "demo" id, away from real accounts.
+  const demoRole = sessionStorage.getItem('abhyaas.demo.role') || 'student';
+  window.AbhyaasAdminActive = session?.role === 'admin' || (!!session?.demo && demoRole === 'admin');
+  window.AbhyaasAccount = session?.demo ? { id: 'demo', role: demoRole, demo: true }
+    : session?.role === 'guest' ? { role: 'student' } : session;
 
   async function start(mode, code, provider) {
     const verifier = hex(crypto.getRandomValues(new Uint8Array(32)));
@@ -30,7 +33,10 @@
   }
 
   function guest(code) {
-    sessionStorage.setItem(sessionKey, JSON.stringify({ role: 'guest', expires: Date.now() + 8 * 60 * 60 * 1000 }));
+    const demo = !/^\d{6}$/.test(code || '');   // "Try Abhyaas" opens the demo; a room code joins as a plain guest
+    sessionStorage.removeItem('abhyaas.demo.role');
+    sessionStorage.removeItem('abhyaas.classMode.demo');
+    sessionStorage.setItem(sessionKey, JSON.stringify({ role: 'guest', demo, expires: Date.now() + 8 * 60 * 60 * 1000 }));
     location.replace(quizTarget(code));
   }
 
