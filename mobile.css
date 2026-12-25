@@ -104,3 +104,7 @@
  body.lobby #game .headin{padding-left:56px!important}
  html.aaStudy body.lobby .aaStudyPage{padding-top:60px!important}
 }
+/* Keep the home page banners clear of the sidebar, centred in the space beside it. */
+@media(min-width:751px){
+ html.aaRailReady body.lobby #aaTop{box-sizing:border-box;width:auto!important;max-width:1100px;margin-left:max(calc(var(--aa-rail-width) + 16px),calc(50vw + var(--aa-rail-width) / 2 - 550px))!important;margin-right:16px!important}
+}
