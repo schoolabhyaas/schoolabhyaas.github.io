@@ -4,7 +4,7 @@
   var app = document.getElementById('app');
   var S = null, MIS = null, BANK = null, HOME = null, BOARD = null, QSTATS = {};
   var tab = 'progress', P = null, pre = null, pdiff = 'Mixed', pcount = 10;
-  var COLORS = { correct: '#1fb57f', wrong: '#e5485f', skipped: '#8b7a88', timeout: '#f5b83d' };
+  var COLORS = { correct: '#1fb57f', wrong: '#e5485f', skipped: '#7c8289', timeout: '#f5b83d' };
   var SUBJECT_COLORS = ['#60a5fa', '#a78bfa', '#4ade80', '#ffd25c', '#f472b6'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }

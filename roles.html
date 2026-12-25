@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="theme-color" content="#241326">
+  <meta name="theme-color" content="#161e26">
   <title>Log in or sign up · School Abhyaas</title>
-  <link rel="icon" href="/favicon.svg">
-  <link rel="stylesheet" href="/account.css?v=2">
-  <script src="/cloud.js?v=1"></script><script src="/account.js?v=3" defer></script>
+  <link rel="icon" href="/favicon.svg?v=blue1">
+  <link rel="stylesheet" href="/account.css?v=blue1">
+  <script src="/cloud.js?v=blue1"></script><script src="/account.js?v=blue1" defer></script>
 </head>
 <body>
   <header class="site-header">
-    <a class="brand" href="/login"><img width="34" height="34" src="/favicon.svg" alt="">School Abhyaas</a>
+    <a class="brand" href="/login"><img width="34" height="34" src="/favicon.svg?v=blue1" alt="">School Abhyaas</a>
     <form method="post" action="/auth/guest">
       <input type="hidden" name="code">
       <button class="try" type="submit">Try Abhyaas</button>
@@ -43,26 +43,26 @@
           </button>
         </form>
 
-        <div class="divider"><span>or use email</span></div>
+        <div class="divider"><span>or use email / username</span></div>
 
         <form id="email-form" method="post">
-          <label for="email">Email address</label>
-          <input id="email" name="email" type="email" placeholder="you@example.com" autocomplete="username" required maxlength="254">
+          <label for="email" id="email-label">Email / Username</label>
+          <input id="email" name="email" type="text" placeholder="you@example.com or Roll5" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required maxlength="254">
           <label for="password">Password</label>
           <input id="password" name="password" type="password" autocomplete="current-password" required maxlength="256" aria-describedby="password-hint">
           <p id="password-hint" hidden>Use at least 12 characters.</p>
-          <button type="submit" class="primary">Log in with email</button>
+          <button type="submit" class="primary">Log in</button>
         </form>
         <p class="status" id="account-status" role="status" hidden></p>
 
         <details class="admin" id="school-login">
-          <summary>School login (Roll no., Class, Teacher or Admin)</summary>
+          <summary>Admin / Teacher login</summary>
           <form id="school-form" method="post">
-            <label for="username">User ID</label>
-            <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="e.g. Roll5" required maxlength="40">
+            <label for="username">Username</label>
+            <input id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Admin or Teacher" required maxlength="40">
             <label for="school-password">Password</label>
             <input id="school-password" name="password" type="password" autocomplete="current-password" required maxlength="60">
-            <button type="submit" class="secondary">Log in with school ID</button>
+            <button type="submit" class="secondary">Log in as Admin / Teacher</button>
             <p class="status" id="school-status" role="status" hidden></p>
           </form>
         </details>

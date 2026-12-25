@@ -91,7 +91,7 @@
     const form = new FormData(); form.set('username', username); form.set('password', password);
     const response = await net(API + '/__login', { method: 'POST', body: form });
     const value = response.headers.get('x-aa-token');
-    if (!response.ok || !value || value === 'clear') throw new Error(response.status === 403 ? 'This account is blocked. Please ask the admin.' : response.status === 401 ? 'That user ID or password is not right. Please try again.' : 'Could not reach the server. Please try again.');
+    if (!response.ok || !value || value === 'clear') throw new Error(response.status === 403 ? 'This account is blocked. Please ask the admin.' : response.status === 401 ? 'That username or password is not right. Please try again.' : 'Could not reach the server. Please try again.');
     account = { type: 'school', id: value.split('.')[0], token: value, expires: +value.split('.')[1] };
     keep(account); clearGuest();
     sessionStorage.setItem('aa.justSignedIn', Date.now());

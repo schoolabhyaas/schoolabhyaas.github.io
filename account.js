@@ -18,7 +18,12 @@ function setMode(next) {
   password.minLength = signup ? 12 : 1;
   $('#password-hint').hidden = !signup;
   $('#school-login').hidden = signup;
-  emailButton.textContent = signup ? 'Sign up with email' : 'Log in with email';
+  emailButton.textContent = signup ? 'Sign up with email' : 'Log in';
+  const field = emailForm.elements.email;
+  field.type = signup ? 'email' : 'text';
+  field.placeholder = signup ? 'you@example.com' : 'you@example.com or Roll5';
+  $('#email-label').textContent = signup ? 'Email address' : 'Email / Username';
+  $('.divider span').textContent = signup ? 'or use email' : 'or use email / username';
   for (const button of modeButtons) button.setAttribute('aria-pressed', String(button.dataset.mode === mode));
   show(status, '');
 }
@@ -51,7 +56,9 @@ socialForm.addEventListener('submit', event => {
 emailForm.addEventListener('submit', event => {
   event.preventDefault();
   run(status, mode === 'signup' ? 'Creating your account…' : 'Logging in…', async () => {
-    const result = await pages.email(mode, emailForm.elements.email.value.trim(), password.value, code);
+    const who = emailForm.elements.email.value.trim();
+    if (mode === 'login' && !who.includes('@')) return pages.school(who, password.value, code);   // a username such as Roll5 or Class
+    const result = await pages.email(mode, who, password.value, code);
     if (result === 'confirm') { password.value = ''; show(status, 'Check your email for a confirmation link, then come back here.'); }
   });
 });

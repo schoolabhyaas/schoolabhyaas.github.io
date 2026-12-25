@@ -1,13 +1,13 @@
-html.aice-purple{background:#270823}
+html.aice-purple{background:#0c1826}
 html.aice-purple body{background:transparent;isolation:isolate}
 html.aice-purple body::before{
   content:"";position:fixed;inset:0;z-index:-2;pointer-events:none;
-  background:#370b25;
-  background:radial-gradient(ellipse at 45% -20%,#751244 0%,#510d32 45%,#2a071c 95%);
+  background:#102236;
+  background:radial-gradient(ellipse at 45% -20%,#1e4672 0%,#15314f 45%,#0b1929 95%);
 }
 html.aice-purple body::after{
   content:"";position:fixed;inset:-10% -15% 22%;z-index:-1;pointer-events:none;
-  background-image:linear-gradient(rgba(255,228,244,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(255,228,244,.045) 1px,transparent 1px);
+  background-image:linear-gradient(rgba(231,241,252,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(231,241,252,.045) 1px,transparent 1px);
   background-size:119px 119px;
   transform:perspective(760px) rotateX(-10deg) rotateZ(-4deg);
   -webkit-mask-image:linear-gradient(to bottom,#000 4%,transparent 82%);

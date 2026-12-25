@@ -38,11 +38,11 @@
     'html:has(body.playing) #aaDemo,html:has(#layer:not([hidden]):not(:empty)) #aaDemo{display:none}body:not(.playing){padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}#aaDemo *{box-sizing:border-box}' +
     '#aaDemo button{font:inherit;min-height:44px;cursor:pointer;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;padding:8px 12px}#aaDemo button:hover{background:#ffffff26}' +
     '#aaDemo button:focus-visible,#aaDemo input:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
-    '#aaDemo .y,#aaDemo [aria-pressed=true]{background:#ffd25c;color:#320d2d;border-color:#ffd25c;font-weight:700}#aaDemo .y:hover{background:#ffdd80}' +
+    '#aaDemo .y,#aaDemo [aria-pressed=true]{background:#ffd25c;color:#122131;border-color:#ffd25c;font-weight:700}#aaDemo .y:hover{background:#ffdd80}' +
     '#aaDemoOpen{display:block;margin-left:auto;box-shadow:0 6px 24px #0006}' +
-    '#aaDemoPanel{width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;margin-bottom:10px;padding:16px;border-radius:16px;background:#3a1434;border:1px solid #ffffff33;box-shadow:0 18px 50px #0008}#aaDemoPanel[hidden]{display:none}' +
-    '#aaDemo h2{font-size:1.1rem;margin:0 0 2px;color:#fff}#aaDemo p{margin:0 0 10px;color:#e9cde1;font-size:.9rem}#aaDemo label,#aaDemo .lab{display:block;margin:12px 0 5px;font-weight:600;font-size:.9rem;color:#fff}' +
-    '#aaDemo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#aaDemo .line{display:flex;gap:8px}#aaDemo input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff55;background:#23051d;color:#fff}';
+    '#aaDemoPanel{width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;margin-bottom:10px;padding:16px;border-radius:16px;background:#192939;border:1px solid #ffffff33;box-shadow:0 18px 50px #0008}#aaDemoPanel[hidden]{display:none}' +
+    '#aaDemo h2{font-size:1.1rem;margin:0 0 2px;color:#fff}#aaDemo p{margin:0 0 10px;color:#d0dbe6;font-size:.9rem}#aaDemo label,#aaDemo .lab{display:block;margin:12px 0 5px;font-weight:600;font-size:.9rem;color:#fff}' +
+    '#aaDemo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#aaDemo .line{display:flex;gap:8px}#aaDemo input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff55;background:#081522;color:#fff}';
 
   function ui() {
     var D = window.AbhyaasLocal && window.AbhyaasLocal.demo; if (!D) return;

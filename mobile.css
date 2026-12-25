@@ -1,13 +1,13 @@
 /* Mobile layout and navigation. Desktop quiz layout remains unchanged. */
-#adminDialog{width:min(420px,calc(100% - 28px));max-width:420px;border:1px solid #ffffff40;border-radius:20px;background:#3a1434;color:#fff;padding:24px;box-sizing:border-box}
-#adminDialog::backdrop{background:#140310bb;backdrop-filter:blur(5px)}
+#adminDialog{width:min(420px,calc(100% - 28px));max-width:420px;border:1px solid #ffffff40;border-radius:20px;background:#192939;color:#fff;padding:24px;box-sizing:border-box}
+#adminDialog::backdrop{background:#050c13bb;backdrop-filter:blur(5px)}
 #adminDialog h2{margin:0 0 18px;font-size:1.4rem}
 #adminDialog label{display:block;margin-bottom:8px}
-#adminDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ffffff55;border-radius:10px;background:#23051d;color:#fff;font:inherit;padding:12px}
+#adminDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ffffff55;border-radius:10px;background:#081522;color:#fff;font:inherit;padding:12px}
 #adminDialog #adminError{color:#ffb1b9;min-height:1.2em;font-size:.9rem;margin:10px 0}
 .adminActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 #adminDialog .adminActions button{width:auto;height:auto;min-height:44px;border:1px solid #ffffff40;background:transparent;color:#fff;font:inherit;padding:10px 16px;border-radius:10px;cursor:pointer}
-#adminDialog #unlockAdmin{background:#ffd25c;color:#320d2d;font-weight:650}
+#adminDialog #unlockAdmin{background:#ffd25c;color:#122131;font-weight:650}
 #adminDialog button:disabled{opacity:.6}
 #aaMobileToggle,#aaMobileOverlay{display:none}
 @media(max-width:750px){
@@ -22,7 +22,7 @@
  #aaMobileToggle svg{width:24px;height:24px}
  body.lobby #aaBar.aaRail{display:none!important}
  body.lobby.aaMobileOpen #aaBar.aaRail{display:flex!important;top:0;bottom:0;width:min(290px,86vw)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-items:stretch;z-index:90;padding:12px!important;gap:4px!important;transition:none}
- body.lobby.aaMobileOpen #aaMobileOverlay{display:block;position:fixed;inset:0;z-index:80;background:#100013a0;border:0;padding:0}
+ body.lobby.aaMobileOpen #aaMobileOverlay{display:block;position:fixed;inset:0;z-index:80;background:#040a10a0;border:0;padding:0}
  body.lobby #aaBar.aaRail > :is(a,button){min-height:44px!important;flex-shrink:0!important;width:100%!important;padding:8px 12px!important}
  body.lobby #aaBar.aaRail .aaRailLabel{opacity:1!important}
  body.lobby #aaBar.aaRail .aaRailPanel:not([hidden]){position:static!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:none!important;flex:none}
@@ -97,8 +97,8 @@
  #game .gameInfo .badgeBtn{padding:0 7px}
 }
 @media(max-width:750px){
- body.lobby #aaMobileToggle{position:fixed;top:6px;left:6px;z-index:92;border-radius:9px;background:#320d2d;color:#fff}
- html.light body.lobby #aaMobileToggle{background:#fff;color:#320d2d}
+ body.lobby #aaMobileToggle{position:fixed;top:6px;left:6px;z-index:92;border-radius:9px;background:#122131;color:#fff}
+ html.light body.lobby #aaMobileToggle{background:#fff;color:#122131}
  body.lobby.aaMobileOpen #aaMobileToggle{left:min(240px,calc(86vw - 50px))}
  body.lobby.aaMobileOpen #aaBar.aaRail{padding-top:56px!important}
  body.lobby #game .headin{padding-left:56px!important}
@@ -110,4 +110,4 @@
 }
 /* Power-up shop: always fits the screen, with its close button in view. */
 .aaBox{max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box}
-#aaShop .aaBox>div:last-child{position:sticky;bottom:-22px;background:#3a1434;padding:10px 0 14px}
+#aaShop .aaBox>div:last-child{position:sticky;bottom:-22px;background:#192939;padding:10px 0 14px}
