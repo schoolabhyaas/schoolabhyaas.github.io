@@ -1,7 +1,7 @@
 (function () {
 'use strict';
 if (window.AbhyaasLocal?.cloud) return;
-const names = { student:'Student', teacher:'Teacher', class:'Class Quiz', admin:'Admin' };
+const names = { student:'Student', teacher:'Teacher', class:'Class', admin:'Admin' };
 const root = new URL('.', document.currentScript.src);
 const session = window.AbhyaasAccount;
 const isDemo = session?.demo === true;
@@ -13,7 +13,7 @@ const demoRole = sessionStorage.getItem('abhyaas.demo.role') === 'teacher' ? 'te
 const baseRole = isDemo ? demoRole : window.AbhyaasAdminActive === true ? 'admin' : session?.role;
 if (!Object.hasOwn(names,baseRole)) {
   document.documentElement.style.visibility = 'hidden';
-  const login = new URL('login',root);
+  const login = new URL('choose-role.html',root);
   const code = params.get('code');
   if (window.AbhyaasPages?.isCode?.(code) || /^\d{6}$/.test(code || '')) login.searchParams.set('code',code);
   location.replace(login);
@@ -22,11 +22,11 @@ if (!Object.hasOwn(names,baseRole)) {
 const accountId = isDemo ? 'demo' : baseRole === 'admin' ? null : session?.id;
 const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
 if (requestedMode === 'class') sessionStorage.setItem(classKey,'1');
-if (requestedMode === 'student' && baseRole === 'teacher') sessionStorage.setItem(classKey,'student');
+if (['student','teacher'].includes(requestedMode)) sessionStorage.setItem(classKey,requestedMode);
 if (requestedMode === 'default' || demoSwitch) sessionStorage.removeItem(classKey);
-const quizMode = location.pathname.endsWith('/live.html') ? null : sessionStorage.getItem(classKey);
-const classMode = quizMode === '1';
-const id = classMode ? 'class' : quizMode === 'student' && baseRole === 'teacher' ? 'student' : baseRole;
+const joiningLive = location.pathname.endsWith('/live.html') && params.get('host') !== '1';
+const quizMode = joiningLive ? null : sessionStorage.getItem(classKey);
+const id = quizMode === '1' ? 'class' : ['student','teacher'].includes(quizMode) ? quizMode : baseRole;
 const signedInName = typeof session?.displayName === 'string' ? session.displayName : '';
 const profileId = role => accountId ? accountId+'.'+role : role;
 const MAX_RESULTS = 3000;
@@ -35,7 +35,7 @@ const display = key => names[key] || key;
 const accountFor = role => {
   const profile = JSON.parse(localStorage.getItem('aa.profile.'+profileId(role)) || '{}');
   const accountName = role === id
-    ? signedInName || (isDemo ? 'Demo player' : accountId ? 'Profile' : baseRole === 'student' ? 'Guest' : names[baseRole])
+    ? signedInName || (isDemo ? 'Demo player' : accountId ? 'Profile' : role === 'student' ? 'Guest' : names[role])
     : names[role];
   return {id:role,role,name:profile.nickname || accountName};
 };
@@ -707,7 +707,7 @@ function profilePage(){
     : '<a href="/login">Log in or sign up</a>';
   const adminLink = baseRole === 'admin' ? '<a href="/__admin">Admin panel</a>' : '';
   return localPage('Profile','<div class="brand"><img width="30" src="favicon.svg" alt="">Abhyaas</div><h1>'+
-    esc(account.name)+'</h1><a class="go" href="/">Home</a><div class="links">'+adminLink+accountLink+'</div>');
+    esc(account.name)+'</h1><a class="go" href="/">Home</a><div class="links"><a href="/choose-role.html">Switch role</a>'+adminLink+accountLink+'</div>');
 }
 async function dashboard(request){
   if(baseRole!=='admin')return profilePage();
@@ -970,11 +970,12 @@ async function handle(request){
   return json({error:'Unknown local action.'},404);
 }
 const requestLive=async (url,options)=>{
-  if(isDemo)return json({error:'Log in to join or host a real Live Quiz.'},403);
+  if(isDemo)return json({error:'Choose a role from the sidebar to play a real Live Quiz.'},403);
   let key=sessionStorage.getItem('live.session.'+profileId(id));
   if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+profileId(id),key);}
   const headers=new Headers(options?.headers);
   headers.set('X-Player',key);
+  if(id==='teacher') headers.set('X-Quiz-Mode','teacher');
   const body=options?.body?JSON.parse(options.body):null;
   if(body && (url==='/__live/join'||url==='/__live/create')){
     body.name=account.name;

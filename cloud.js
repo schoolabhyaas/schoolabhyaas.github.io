@@ -22,9 +22,20 @@
 
   const viewKey = 'abhyaas.cloud.view.' + account?.id;
   const requestedView = new URLSearchParams(location.search).get('mode');
-  if (account && ['class', 'student'].includes(requestedView)) sessionStorage.setItem(viewKey, requestedView);
+  if (account && ['class', 'student', 'teacher'].includes(requestedView)) sessionStorage.setItem(viewKey, requestedView);
   if (requestedView === 'default') sessionStorage.removeItem(viewKey);
-  const view = location.pathname === '/live.html' ? '' : sessionStorage.getItem(viewKey);
+  const joiningLive = location.pathname === '/live.html' && new URLSearchParams(location.search).get('host') !== '1';
+  const view = joiningLive ? '' : sessionStorage.getItem(viewKey);
+  const roomHostKey = 'abhyaas.room.host';
+
+  function hostToken() {
+    let key = sessionStorage.getItem(roomHostKey);
+    if (!key) {
+      key = crypto.randomUUID();
+      sessionStorage.setItem(roomHostKey, key);
+    }
+    return key;
+  }
 
   // ---------- Supabase sign-in (Google, Yahoo, email) ----------
   async function auth(path, body) {
@@ -127,6 +138,17 @@
     sessionStorage.setItem(GUEST, JSON.stringify({ role: 'guest', demo: !isCode(code), expires: Date.now() + 8 * 3600e3 }));   // "Try Abhyaas" is the demo; a room code joins as a plain guest
     location.replace(home(code));
   }
+  function chooseRole(role, code) {
+    if (!['student', 'teacher', 'class'].includes(role)) return;
+    if (!account) {
+      sessionStorage.setItem(GUEST, JSON.stringify({ role: 'guest', demo: false, expires: Date.now() + 8 * 3600e3 }));
+    }
+    if (role === 'student' && isCode(code)) {
+      location.assign(home(code));
+      return;
+    }
+    location.assign('/?mode=' + role);
+  }
   async function signOut() {
     const old = account; clearGuest(); keep(null); account = null;
     if (old?.type === 'login') { try { await net(AUTH + '/logout?scope=local', { method: 'POST', headers: { apikey: KEY, Authorization: 'Bearer ' + old.token } }); } catch {} }
@@ -139,7 +161,9 @@
     if (value) headers.set('x-aa-token', value);
     const target = new URL(API + path);
     const routePath = path.split('?')[0];
-    if (view && ['/__extras','/__api/me','/__api/home','/__api/classrun','/__api/classruns'].includes(routePath)) {
+    const hostRoute = ['/__live/create','/__live/host','/__live/act'].includes(routePath);
+    if (hostRoute) headers.set('x-aa-room-host', hostToken());
+    if (view && (hostRoute || ['/__extras','/__api/me','/__api/home','/__api/classrun','/__api/classruns'].includes(routePath))) {
       target.searchParams.set('quizView', view);
     }
     const response = await net(target, { method: options.method || 'GET', body: options.body, headers });
@@ -151,7 +175,17 @@
     return response;
   }
   const livePub = code => net(BASE + '/rest/v1/rpc/live_get', { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_code: code }) }).then(r => { if (!r.ok) throw new Error('Could not load the quiz.'); return r.json(); });
-  const guestLive = (path, options) => { const headers = new Headers(options?.headers); return net(API + path, { method: options?.method || 'GET', body: options?.body, headers }); };
+  function guestLive(path, options) {
+    const headers = new Headers(options?.headers);
+    const target = new URL(API + path);
+    if (headers.get('X-Quiz-Mode') === 'teacher') target.searchParams.set('quizView', 'teacher');
+    headers.delete('X-Quiz-Mode');
+    headers.delete('X-Player');
+    if (['/__live/create','/__live/host','/__live/act'].includes(target.pathname.slice('/functions/v1/api'.length))) {
+      headers.set('x-aa-room-host', hostToken());
+    }
+    return net(target, { method: options?.method || 'GET', body: options?.body, headers });
+  }
   const providers = () => net(AUTH + '/settings', { headers: { apikey: KEY } }).then(r => r.ok ? r.json() : null).then(s => s?.external);
 
   document.addEventListener('submit', event => {
@@ -161,6 +195,6 @@
     if (event.target.closest?.('a[href="/__logout"]')) { event.preventDefault(); event.stopImmediatePropagation(); signOut(); }
   }, true);
 
-  window.AbhyaasPages = { isCode, provider, finish, email, school, guest: openGuest, signOut, providers, livePub, guestLive, signedIn: () => !!account };
+  window.AbhyaasPages = { isCode, chooseRole, provider, finish, email, school, guest: openGuest, signOut, providers, livePub, guestLive, signedIn: () => !!account };
   if (account) window.AbhyaasLocal = { id: account.id, route, livePub, cloud: true };
 })();

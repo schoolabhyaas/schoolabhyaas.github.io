@@ -8,7 +8,7 @@ setVerifier(async (token: string) => { const { data, error } = await sb.auth.get
 const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "x-aa-token, content-type",
+  "Access-Control-Allow-Headers": "x-aa-token, x-aa-room-host, content-type",
   "Access-Control-Expose-Headers": "x-aa-token, x-aa-redirect, content-disposition",
   "Access-Control-Max-Age": "86400",
 };

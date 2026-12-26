@@ -41,7 +41,7 @@
 
     fetch('/__api/home').then(function (r) { return r.json(); }).then(function (h) {
       ME = h; $('#who').textContent = '👤 ' + h.name;
-      if (!h.canHost) { app.innerHTML = '<div class="panel"><h1>Only Teacher can host</h1><p class="muted">Log in with a teacher account to host a live quiz.</p><a class="btn y" href="live.html">Join Live Quiz</a></div>'; return; }
+      if (!h.canHost) { app.innerHTML = '<div class="panel"><h1>Choose Teacher to host</h1><a class="btn y" href="/choose-role.html">Change role</a> <a class="btn" href="live.html">Join Live Quiz</a></div>'; return; }
       var code = Q.get('code') || (load('aa.live.host') || {}).code;
       if (code) return runHost(code);
       setup();

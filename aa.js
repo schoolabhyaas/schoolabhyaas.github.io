@@ -526,37 +526,9 @@
     profile.before(help);
     if (currentView === 'help') help.setAttribute('aria-current', 'page');
     orderRail(bar, more.previousElementSibling);
-  }
-
-  function addRoleSwitcher(bar) {
-    var accountRole = bar.dataset.accountRole;
-    var demo = !!window.AbhyaasLocal.demo;
-    var studentMode = demo || accountRole === 'teacher' || accountRole === 'class' ? 'student' : 'default';
-    var studentRole = accountRole === 'admin' ? 'admin' : 'student';
-    var options = [
-      [accountRole === 'admin' || accountRole === 'class' ? 'Practice' : 'Student', studentMode, studentRole],
-      ['Class', 'class', 'class']
-    ];
-    if (demo || accountRole === 'teacher') {
-      options.push(['Teacher', demo ? 'teacher' : 'default', 'teacher']);
-    }
-
-    var home = bar.querySelector('a[aria-label="Home"]');
-    var panel = addRailDisclosure(bar, home.nextElementSibling, 'aaRoleOptions', 'Change role',
+    var roles = addLink(bar, '/choose-role.html', 'Change role',
       '<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>');
-    options.forEach(function (option) {
-      var link = document.createElement('a');
-      link.href = url('/?mode=' + option[1]);
-      link.textContent = option[0];
-      if (bar.dataset.viewRole === option[2]) link.setAttribute('aria-current', 'true');
-      panel.appendChild(link);
-    });
-    if (!demo && accountRole !== 'teacher') {
-      var restricted = document.createElement('div');
-      restricted.className = 'aaRoleRestricted';
-      restricted.innerHTML = '<span>Teacher</span><small>Requires a teacher account</small>';
-      panel.appendChild(restricted);
-    }
+    home.after(roles);
   }
 
   function addShortcutFeedback(bar) {
@@ -676,7 +648,6 @@
     bar.setAttribute('role', 'navigation');
     bar.setAttribute('aria-label', 'Quiz shortcuts');
     addSidebarShortcuts(bar);
-    addRoleSwitcher(bar);
     addShortcutFeedback(bar);
     tidyQuizDialogs();
     connectSidebarDrawer(bar);

@@ -236,7 +236,7 @@ function accountPage(id, account) {
   const note = account.pending ? "Your account is waiting for the school admin. You can practise now. The class leaderboard opens after the admin approves you."
     : account.sso ? "" : "Forgot your password or want a new one? Ask the admin.";
   return page("Profile", `<h1>${esc(account.name)}</h1><p class="sub" style="margin:-2px 0 18px">${account.sso ? esc(account.email) : "User ID: " + esc(display(id))}</p>
-<a class="go" href="/">Home</a><div class="links">${account.role === "admin" ? '<a href="/__admin">Admin panel</a>' : ""}<a href="/__logout">Sign out</a></div>
+<a class="go" href="/">Home</a><div class="links"><a href="/choose-role.html">Switch role</a>${account.role === "admin" ? '<a href="/__admin">Admin panel</a>' : ""}<a href="/__logout">Sign out</a></div>
 ${note ? `<p class="sub" style="margin:18px 0 0;font-size:.9rem">${note}</p>` : ""}`, { css: ".card form button[type=submit]{width:100%;margin-top:18px;padding:12px;border-radius:11px;background:#ffd25c;color:#122131;border:0;cursor:pointer;font:inherit;font-weight:700}" });
 }
 
@@ -877,8 +877,9 @@ async function adminAction(store, users, adminId, f) {
 // ---------- injected into the quiz page ----------
 function quizExtras(id, account, role = account.role) {
   const admin = account.role === "admin";
+  const hosting = role === "teacher" || (role === "admin" && canHost(account));
   return `<div id="aaHello" role="status"><b>Hi, ${esc(account.name)}!</b> <span id="aaGreeting"></span></div>
-<div id="aaBar" data-account-role="${esc(account.role)}" data-view-role="${esc(role)}" data-quiz-mode="${role === "class" ? "class" : role !== "student" && canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
+<div id="aaBar" data-account-role="${esc(account.role)}" data-view-role="${esc(role)}" data-quiz-mode="${role === "class" ? "class" : hosting ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${role !== "class" ? `<a href="/live.html${hosting ? "?host=1" : ""}">🎮 ${hosting ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
 <div id="aaPlay"><button type="button" id="aaReportBtn" title="Report a problem with this question">⚠️ Report</button><button type="button" id="aaProjBtn" title="Big screen mode for a projector">📽️ Projector</button></div>
 <div id="aaShop" class="aaShopWrap" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaShopT" style="max-width:720px"><div class="aaTop2"><h2 id="aaShopT" style="margin:0">⚡ Power-up shop</h2><span id="aaShopInfo"></span></div><div id="aaShopBody"></div><div style="text-align:right"><button type="button" id="aaShopClose">Back to quiz</button></div></div></div>
 <div id="aaModal" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaMT"><h2 id="aaMT"></h2><p id="aaMQ"></p>
@@ -1321,12 +1322,21 @@ async function liveApi(request, store, url, path) {
   let b = {};
   if (request.method === "POST") { try { b = await request.json(); } catch (e) { return json({ error: "Bad data." }, 400); } }
   const code = String(b.code || url.searchParams.get("code") || "").replace(/\D/g, "").slice(0, 6);
-  const meta = code.length === 6 ? await getJSON(store, "live/" + code + "/meta", null) : null;
-  const isHost = m => me && m && (m.host === me.id || me.role === "admin");
+  const room = code.length === 6 ? await getJSON(store, "live/" + code + "/meta", null) : null;
+  const meta = room?.expires && room.expires <= Date.now() ? null : room;
+  const signedHost = me && canHost(me);
+  const selectedTeacher = url.searchParams.get("quizView") === "teacher";
+  const hostToken = request.headers.get("x-aa-room-host") || "";
+  const hostAction = ["/__live/create", "/__live/host", "/__live/act"].includes(path);
+  const guestHost = hostAction && /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i.test(hostToken)
+    ? "browser:" + hex(await crypto.subtle.digest("SHA-256", enc.encode(hostToken))) : "";
+  const isHost = m => !!m && (m.host === guestHost || !!me && (m.host === me.id || me.role === "admin"));
 
   if (path === "/__live/bank") return json({ ok: true });
   if (path === "/__live/create" && request.method === "POST") {
-    if (!canHost(me)) return json({ error: "Only teachers and the admin (with “Can host” ticked) can host a Live Quiz." }, 403);
+    if (!signedHost && (!selectedTeacher || !guestHost || users[sessionId]?.blocked)) {
+      return json({ error: "Choose Teacher to host a Live Quiz." }, 403);
+    }
     let bank; try { bank = await getBank(); } catch (e) { return json({ error: "Could not load the questions. Try again." }, 503); }
     const ch = Math.trunc(Number(b.ch)), C = bank.chapters[ch];
     if (!C || !C.number) return json({ error: "Choose a chapter." }, 400);
@@ -1335,9 +1345,18 @@ async function liveApi(request, store, url, path) {
     const pool = test > 0 ? C.v[(test - 1) % C.v.length] : shuffled(C.q.map((_, i) => i));
     const ids = []; for (const i of pool) { if (ids.length >= count) break; if (C.q[i] && !C.q[i][4] && !ids.includes(i)) ids.push(i); }
     const qs = ids.map(i => { const r = C.q[i], order = shuffled([0, 1, 2, 3]); return { id: i, prompt: r[1], opts: order.map(o => r[2][o]), correct: order.indexOf(0), why: r[3] || "", topic: r[5] || C.title }; });
-    let c = ""; for (let k = 0; k < 20; k++) { c = String(100000 + Math.floor(Math.random() * 900000)); if (!(await getJSON(store, "live/" + c + "/meta", null))) break; }
-    const m = { code: c, host: me.id, hostName: me.name, created: new Date().toISOString(), ch, chapter: C.title, subject: bank.subjects[C.subject], test: test || null,
+    let c = "";
+    for (let k = 0; k < 20; k++) {
+      const candidate = String(100000 + crypto.getRandomValues(new Uint32Array(1))[0] % 900000);
+      if (!(await getJSON(store, "live/" + candidate + "/meta", null))) {
+        c = candidate;
+        break;
+      }
+    }
+    if (!c) return json({ error: "Please try creating another room." }, 503);
+    const m = { code: c, host: signedHost ? me.id : guestHost, hostName: me?.name || clip(b.name, 24) || "Teacher", created: new Date().toISOString(), ch, chapter: C.title, subject: bank.subjects[C.subject], test: test || null,
       secs, testMode: !!b.testMode, qs, phase: "lobby", qi: -1, scores: {}, right: {} };
+    if (!signedHost) m.expires = Date.now() + 10800000;
     await liveSave(store, m, [], 0);
     return json({ code: c });
   }
@@ -1504,8 +1523,7 @@ export async function handle(request, store) {
   }
   const id = sessionId;
   const requestedView = url.searchParams.get("quizView");
-  const quizRole = requestedView === "class" ? "class"
-    : requestedView === "student" && ["teacher", "class"].includes(account.role) ? "student" : account.role;
+  const quizRole = ["student", "teacher", "class"].includes(requestedView) ? requestedView : account.role;
 
   if (path === "/__hub") return hubPage(id, account);
   if (path === "/__account") return accountPage(id, account);
@@ -1670,7 +1688,7 @@ export async function handle(request, store) {
     if (froze) await store.setJSON("wallet/" + id, w);
     const coins = Math.max(0, earnedOf(rows.map(r => ({ ...r, user: id }))) - spentOf(w));
     return json({ announcement: ann, assignments: mineList, streak: summarize(rows, w.frozen, w.boosted).streak, leaderboard: !!st.leaderboard, name: account.name, role, star, qotd, today,
-      coins, inv: w.inv, on: w.on, doubleNext: !!w.on.double, froze, canHost: canHost(account), shop: SHOP });
+      coins, inv: w.inv, on: w.on, doubleNext: !!w.on.double, froze, canHost: quizRole === "teacher" || canHost(account), shop: SHOP });
   }
   if (path === "/__api/qotd" && request.method === "POST") return json({ error: "Questions of the day are switched off." }, 410);
   if (false) {

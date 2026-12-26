@@ -40,7 +40,7 @@
       ['Spend your coins', 'Buy power-ups like 50:50, Hint and Extra time.', rail('Coin') + ',#aaCoins'],
       ['Join a Live Quiz', 'When your teacher hosts a quiz, open this and type the join code.', rail('Join Live')], help];
     if (me.role !== 'class') s.splice(s.length - 1, 0,
-      ['Change role', 'Switch between Student, Class and any other roles available to your account.', rail('Change role')]);
+      ['Change role', 'Switch between Student, Teacher and Class.', rail('Change role')]);
     if (matchMedia('(max-width:750px), (hover: none) and (max-width:1100px)').matches) {                                    // phones: the sidebar is behind the menu button
       var side = s.filter(function (x) { return x[2] && x[2].indexOf('#aaBar') === 0 && x !== help; });
       s = s.filter(function (x) { return side.indexOf(x) < 0 && x !== help; });
