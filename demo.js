@@ -46,7 +46,7 @@
 
   function ui() {
     var D = window.AbhyaasLocal && window.AbhyaasLocal.demo; if (!D || !document.querySelector('#game .setup')) return;
-    var names = { student: 'Student', teacher: 'Teacher', class: 'Class Quiz' };
+    var names = { student: 'Student', teacher: 'Teacher', class: 'Class' };
     var box = document.createElement('div'); box.id = 'aaDemo';
     box.innerHTML = '<style>' + CSS + '</style><section id="aaDemoPanel" aria-label="Demo options" hidden><h2>Demo mode</h2><p>Try anything. It stays in this browser and does not affect the real class.</p>' +
       '<div class="lab">See the site as</div><div class="two">' + Object.keys(names).map(function (r) { return '<button type="button" data-role="' + r + '" aria-pressed="' + (r === D.role) + '">' + names[r] + '</button>'; }).join('') + '</div>' +
@@ -58,7 +58,7 @@
     document.body.appendChild(box);
     var panel = box.querySelector('#aaDemoPanel'), open = box.querySelector('#aaDemoOpen');
     function show(on) { panel.hidden = !on; open.setAttribute('aria-expanded', on); if (on) D.coins().then(function (n) { box.querySelector('#aaDemoCoins').value = n; }); }
-    function home(role) { location.href = role === 'class' ? '/?mode=class' : '/?mode=default'; }
+    function home(role) { location.href = '/?mode=' + role; }
     box.querySelector('#aaDemoName').value = D.name;
     open.onclick = function () { show(panel.hidden); };
     box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { show(false); open.focus(); } });
@@ -71,10 +71,7 @@
     });
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.role) {
-        sessionStorage.setItem('abhyaas.demo.role', b.dataset.role === 'teacher' ? 'teacher' : 'student');
-        home(b.dataset.role);
-      }
+      if (b.dataset.role) home(b.dataset.role);
       if (b.dataset.do === 'close') { show(false); open.focus(); }
       if (b.dataset.do === 'powers') D.fillPowers().then(function () { b.textContent = 'Added'; setTimeout(function () { location.reload(); }, 500); });
       if (b.dataset.do === 'reset') { clear(); sessionStorage.removeItem('abhyaas.demo.role'); sessionStorage.removeItem('abhyaas.classMode.demo'); home('student'); }

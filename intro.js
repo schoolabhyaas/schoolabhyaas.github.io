@@ -15,7 +15,7 @@
 
   var rail = function (label) { return '#aaBar > [aria-label^="' + label + '"]'; };
   var CHAPTERS = '#game .subjectTab,#game .chapter';
-  var help = ['You’re ready!', 'Open <b>Help</b> to see this introduction again.', rail('Help')];
+  var help = ['You’re ready!', 'Open <b>More</b>, then <b>Help</b> to see this introduction again.', rail('More')];
   function steps(me) {
     var hi = 'Welcome, ' + me.name + '!', s;
     if (me.role === 'admin') s = [
@@ -26,11 +26,11 @@
       [hi, 'Practise and play Class 6 quizzes with your class. Here is a quick look around.'],
       ['Host a Live Quiz', 'Pick the questions and share the join code.', rail('Host')],
       ['Pick a chapter', 'Choose a subject, then a chapter, to see its tests.', CHAPTERS],
-      ['Leaderboard', 'See who has the most points this week and overall.', rail('Leaderboard')], help];
+      ['Leaderboard', 'Open <b>More</b> and choose Leaderboard to see who has the most points this week and overall.', rail('More')], help];
     else if (me.role === 'class') s = [
-      [hi, 'Class Quiz is for playing together on the class screen.'],
+      [hi, 'The Class role is for playing together on the class screen.'],
       ['Pick a chapter', 'Choose a subject, then a chapter.', CHAPTERS],
-      ['Play as a class', 'Use <b>Change role</b> in the sidebar to enter or leave Class Quiz. Take turns by team or roll number.', '#game .choices'],
+      ['Play as a class', 'Use <b>Change role</b> in the sidebar to enter or leave Class. Take turns by team or roll number.', '#game .choices'],
       ['See what to revise', 'My progress shows your class quizzes and the questions the class got wrong.', rail('My progress')], help];
     else s = [
       [hi, 'Practise Class 6 Physics, Chemistry, Biology and Maths. Here is a quick look around.'],
@@ -40,11 +40,11 @@
       ['Spend your coins', 'Buy power-ups like 50:50, Hint and Extra time.', rail('Coin') + ',#aaCoins'],
       ['Join a Live Quiz', 'When your teacher hosts a quiz, open this and type the join code.', rail('Join Live')], help];
     if (me.role !== 'class') s.splice(s.length - 1, 0,
-      ['Change role', 'Switch between practice and Class Quiz from the sidebar.', rail('Change role')]);
+      ['Change role', 'Switch between Student, Class and any other roles available to your account.', rail('Change role')]);
     if (matchMedia('(max-width:750px), (hover: none) and (max-width:1100px)').matches) {                                    // phones: the sidebar is behind the menu button
       var side = s.filter(function (x) { return x[2] && x[2].indexOf('#aaBar') === 0 && x !== help; });
       s = s.filter(function (x) { return side.indexOf(x) < 0 && x !== help; });
-      s.push(['Open the menu', 'Tap the menu button to find ' + side.map(function (x) { return x[0]; }).join(', ') + ' and Help.', '#aaMobileToggle']);
+      s.push(['Open the menu', 'Tap the menu button to find ' + side.map(function (x) { return x[0]; }).join(', ') + ' and More for Help.', '#aaMobileToggle']);
     }
     return s;
   }

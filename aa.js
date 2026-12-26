@@ -431,23 +431,78 @@
     });
   }
 
+  function addRailDisclosure(bar, before, id, label, icon) {
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', label);
+    button.setAttribute('aria-controls', id);
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span class="aaRailLabel">' + label + '</span>';
+    var panel = document.createElement('div');
+    panel.id = id;
+    panel.className = 'aaRailDisclosure';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', label);
+    before.before(button, panel);
+
+    function setOpen(open) {
+      panel.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    }
+    setOpen(false);
+    button.addEventListener('click', function () { setOpen(panel.hidden); });
+    bar.addEventListener('focusout', function (event) {
+      if (!bar.contains(event.relatedTarget)) setOpen(false);
+    });
+    document.addEventListener('click', function (event) {
+      if (!button.contains(event.target) && !panel.contains(event.target)) setOpen(false);
+    });
+    bar.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !panel.hidden) {
+        event.stopPropagation();
+        setOpen(false);
+        button.focus();
+      }
+    });
+    return panel;
+  }
+
   function addSidebarShortcuts(bar) {
-    // Suggestion, History, Dark/Light and Sound sit straight in the sidebar (no "More" menu).
+    var profile = bar.querySelector('.aaRailProfile');
+    var more = addRailDisclosure(bar, profile, 'aaMoreOptions', 'More',
+      '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>');
+    var currentView = new URLSearchParams(location.search).get('view');
     var onStudy = !!document.querySelector('[data-study-shell]');
+
+    function addLink(target, href, label, icon) {
+      var link = document.createElement('a');
+      link.setAttribute('href', href);
+      link.setAttribute('aria-label', label);
+      link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + icon + '</svg><span class="aaRailLabel">' + label + '</span>';
+      target.appendChild(link);
+      return link;
+    }
+    var home = addLink(bar, '/', 'Home',
+      '<path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/>');
+    if (!currentView) home.setAttribute('aria-current', 'page');
+    addLink(more, url('/me/#board'), 'Leaderboard',
+      '<path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/>');
+    var saved = addLink(more, '/study.html?view=saved-questions', studyPages['saved-questions'],
+      '<path d="M6 4h12v16l-6-4-6 4z"/>');
+    if (currentView === 'saved-questions') saved.setAttribute('aria-current', 'page');
+
     [
-      ['suggestion', 'Suggestion', '<path d="M4 5h16v11H9l-5 4zM8 9h8m-8 4h5"/>'],
       ['history', 'History', '<path d="M4 12a8 8 0 1 1 2 5M4 7v5h5m3-4v5l3 2"/>'],
       ['theme', 'Dark/Light', '<path d="M20 15a8 8 0 0 1-11-11 8 8 0 1 0 11 11z"/>'],
-      ['sound', 'Sound', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m3-8a7 7 0 0 1 0 10"/>']
+      ['sound', 'Sound', '<path d="M4 10h4l5-4v12l-5-4H4zm12-1a4 4 0 0 1 0 6m3-8a7 7 0 0 1 0 10"/>'],
+      ['suggestion', 'Suggestion', '<path d="M4 5h16v11H9l-5 4zM8 9h8m-8 4h5"/>']
     ].forEach(function (item) {
       var action = item[0], isSuggestion = action === 'suggestion';
       if (onStudy && !isSuggestion) return;
       var button = document.createElement('button');
       button.type = 'button';
-      button.className = 'aaRailDirect';
       button.setAttribute('aria-label', item[1]);
       button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + item[2] + '</svg><span class="aaRailLabel">' + item[1] + '</span>';
-      bar.insertBefore(button, bar.querySelector('.aaRailProfile'));
+      more.appendChild(button);
       if (!isSuggestion) {
         button.dataset.do = action;
         if (action === 'sound') button.dataset.soundHandled = '';
@@ -464,50 +519,29 @@
         document.getElementById('aaNote').removeAttribute('placeholder');
       });
     });
-    [
-      ['saved-questions', '<path d="M6 4h12v16l-6-4-6 4z"/>'],
-      ['help', '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1 1c-.4.4-.5.7-.5 1.5m0 2.5h.01"/>']
-    ].forEach(function (item) {
-      var link = document.createElement('a');
-      link.setAttribute('href', '/study.html?view=' + item[0]);
-      link.setAttribute('aria-label', studyPages[item[0]]);
-      if (new URLSearchParams(location.search).get('view') === item[0]) link.setAttribute('aria-current', 'page');
-      link.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + item[1] + '</svg><span class="aaRailLabel">' + studyPages[item[0]] + '</span>';
-      bar.insertBefore(link, bar.querySelector('.aaRailProfile'));
-    });
-    var board = document.createElement('a');
-    board.href = url('/me/#board');
-    board.setAttribute('aria-label', 'Leaderboard');
-    board.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v6a4 4 0 0 1-8 0zM8 6H4v2a4 4 0 0 0 4 4m8-6h4v2a4 4 0 0 1-4 4m-4 2v5m-4 1h8"/></svg><span class="aaRailLabel">Leaderboard</span>';
-    bar.insertBefore(board, bar.querySelector('.aaRailProfile'));
-    var home = document.createElement('a');
-    home.setAttribute('href', '/');
-    home.setAttribute('aria-label', 'Home');
-    home.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 10 9-7 9 7v10h-6v-6H9v6H3z"/></svg><span class="aaRailLabel">Home</span>';
-    if (!new URLSearchParams(location.search).has('view')) home.setAttribute('aria-current', 'page');
-    bar.insertBefore(home, bar.firstChild);
-    orderRail(bar);
+
+    var help = addLink(more, '/study.html?view=help', studyPages.help,
+      '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1 1c-.4.4-.5.7-.5 1.5m0 2.5h.01"/>');
+    if (currentView === 'help') help.setAttribute('aria-current', 'page');
+    orderRail(bar, more.previousElementSibling);
   }
 
   function addRoleSwitcher(bar) {
     var accountRole = bar.dataset.accountRole;
-    var options = accountRole === 'teacher'
-      ? [['Student', 'student', 'student'], ['Teacher', 'default', 'teacher']]
-      : [[accountRole === 'admin' || accountRole === 'class' ? 'Practice' : 'Student',
-          accountRole === 'class' ? 'student' : 'default', accountRole === 'class' ? 'student' : accountRole]];
-    options.push(['Class Quiz', 'class', 'class']);
+    var demo = !!window.AbhyaasLocal.demo;
+    var studentMode = demo || accountRole === 'teacher' || accountRole === 'class' ? 'student' : 'default';
+    var studentRole = accountRole === 'admin' ? 'admin' : 'student';
+    var options = [
+      [accountRole === 'admin' || accountRole === 'class' ? 'Practice' : 'Student', studentMode, studentRole],
+      ['Class', 'class', 'class']
+    ];
+    if (demo || accountRole === 'teacher') {
+      options.push(['Teacher', demo ? 'teacher' : 'default', 'teacher']);
+    }
 
-    var button = document.createElement('button');
-    button.type = 'button';
-    button.setAttribute('aria-label', 'Change role');
-    button.setAttribute('aria-controls', 'aaRoleOptions');
-    button.setAttribute('aria-expanded', 'false');
-    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><span class="aaRailLabel">Change role</span>';
-    var panel = document.createElement('div');
-    panel.id = 'aaRoleOptions';
-    panel.setAttribute('role', 'group');
-    panel.setAttribute('aria-label', 'Quiz roles');
-    panel.hidden = true;
+    var home = bar.querySelector('a[aria-label="Home"]');
+    var panel = addRailDisclosure(bar, home.nextElementSibling, 'aaRoleOptions', 'Change role',
+      '<path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/>');
     options.forEach(function (option) {
       var link = document.createElement('a');
       link.href = url('/?mode=' + option[1]);
@@ -515,25 +549,12 @@
       if (bar.dataset.viewRole === option[2]) link.setAttribute('aria-current', 'true');
       panel.appendChild(link);
     });
-    function setOpen(open) {
-      panel.hidden = !open;
-      button.setAttribute('aria-expanded', String(open));
+    if (!demo && accountRole !== 'teacher') {
+      var restricted = document.createElement('div');
+      restricted.className = 'aaRoleRestricted';
+      restricted.innerHTML = '<span>Teacher</span><small>Requires a teacher account</small>';
+      panel.appendChild(restricted);
     }
-    button.addEventListener('click', function () { setOpen(panel.hidden); });
-    bar.addEventListener('focusout', function (event) {
-      if (bar.contains(event.relatedTarget)) return;
-      setOpen(false);
-    });
-    document.addEventListener('click', function (event) {
-      if (!button.contains(event.target) && !panel.contains(event.target)) setOpen(false);
-    });
-    bar.addEventListener('keydown', function (event) {
-      if (event.key === 'Escape' && !panel.hidden) {
-        setOpen(false);
-        button.focus();
-      }
-    });
-    bar.firstElementChild.after(button, panel);
   }
 
   function addShortcutFeedback(bar) {
@@ -556,18 +577,16 @@
     });
   }
 
-  // Sidebar order: study things first, then playing, then admin/help/more; the profile stays at the bottom.
-  function orderRail(bar) {
-    var profile = bar.querySelector('.aaRailProfile');
-    var groups = [['Home', 'My progress', 'Leaderboard', 'Saved Questions'], ['Join Live Quiz', 'Host Live Quiz', 'Coins'], ['Admin', 'Suggestion', 'History', 'Dark/Light', 'Sound', 'Help']];
-    var items = [].slice.call(bar.children).filter(function (el) { return /^(A|BUTTON)$/.test(el.tagName) && el !== profile && el.getAttribute('aria-label'); });
+  function orderRail(bar, moreButton) {
+    var groups = [['Home', 'My progress'], ['Join Live Quiz', 'Host Live Quiz', 'Coins'], ['Admin']];
+    var items = [].slice.call(bar.children).filter(function (el) { return /^(A|BUTTON)$/.test(el.tagName) && el.getAttribute('aria-label'); });
     function find(name) { return items.filter(function (el) { var l = el.getAttribute('aria-label'); return l === name || l.indexOf(name) >= 0 || (name === 'Coins' && el.id === 'aaCoins'); })[0]; }
     groups.forEach(function (names, g) {
       var placed = 0;
       names.forEach(function (name) {
         var el = find(name); if (!el) return;
-        if (!placed && g) { var sep = document.createElement('span'); sep.className = 'aaRailSep'; sep.setAttribute('aria-hidden', 'true'); bar.insertBefore(sep, profile); }
-        bar.insertBefore(el, profile);
+        if (!placed && g) { var sep = document.createElement('span'); sep.className = 'aaRailSep'; sep.setAttribute('aria-hidden', 'true'); bar.insertBefore(sep, moreButton); }
+        bar.insertBefore(el, moreButton);
         placed++;
       });
     });

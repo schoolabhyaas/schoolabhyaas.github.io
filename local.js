@@ -5,9 +5,12 @@ const names = { student:'Student', teacher:'Teacher', class:'Class Quiz', admin:
 const root = new URL('.', document.currentScript.src);
 const session = window.AbhyaasAccount;
 const isDemo = session?.demo === true;
+const params = new URLSearchParams(location.search);
+const requestedMode = params.get('mode');
+const demoSwitch = isDemo && ['teacher','student'].includes(requestedMode);
+if (demoSwitch) sessionStorage.setItem('abhyaas.demo.role', requestedMode);
 const demoRole = sessionStorage.getItem('abhyaas.demo.role') === 'teacher' ? 'teacher' : 'student';
 const baseRole = isDemo ? demoRole : window.AbhyaasAdminActive === true ? 'admin' : session?.role;
-const params = new URLSearchParams(location.search);
 if (!Object.hasOwn(names,baseRole)) {
   document.documentElement.style.visibility = 'hidden';
   const login = new URL('login',root);
@@ -18,9 +21,9 @@ if (!Object.hasOwn(names,baseRole)) {
 }
 const accountId = isDemo ? 'demo' : baseRole === 'admin' ? null : session?.id;
 const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
-if (params.get('mode') === 'class') sessionStorage.setItem(classKey,'1');
-if (params.get('mode') === 'student' && baseRole === 'teacher') sessionStorage.setItem(classKey,'student');
-if (params.get('mode') === 'default') sessionStorage.removeItem(classKey);
+if (requestedMode === 'class') sessionStorage.setItem(classKey,'1');
+if (requestedMode === 'student' && baseRole === 'teacher') sessionStorage.setItem(classKey,'student');
+if (requestedMode === 'default' || demoSwitch) sessionStorage.removeItem(classKey);
 const quizMode = location.pathname.endsWith('/live.html') ? null : sessionStorage.getItem(classKey);
 const classMode = quizMode === '1';
 const id = classMode ? 'class' : quizMode === 'student' && baseRole === 'teacher' ? 'student' : baseRole;
