@@ -1,36 +1,45 @@
 (function () {
 'use strict';
-if (window.AbhyaasLocal) return;   // signed in: cloud.js uses the shared data instead
+if (window.AbhyaasLocal?.cloud) return;
 const names = { student:'Student', teacher:'Teacher', class:'Class Quiz', admin:'Admin' };
 const root = new URL('.', document.currentScript.src);
 const session = window.AbhyaasAccount;
-const baseRole = window.AbhyaasAdminActive === true ? 'admin' : session?.role;
+const isDemo = session?.demo === true;
+const demoRole = sessionStorage.getItem('abhyaas.demo.role') === 'teacher' ? 'teacher' : 'student';
+const baseRole = isDemo ? demoRole : window.AbhyaasAdminActive === true ? 'admin' : session?.role;
 const params = new URLSearchParams(location.search);
 if (!Object.hasOwn(names,baseRole)) {
   document.documentElement.style.visibility = 'hidden';
   const login = new URL('login',root);
   const code = params.get('code');
-  if (/^\d{6}$/.test(code || '')) login.searchParams.set('code',code);
+  if (window.AbhyaasPages?.isCode?.(code) || /^\d{6}$/.test(code || '')) login.searchParams.set('code',code);
   location.replace(login);
   return;
 }
-const isDemo = session?.demo === true;
-const accountId = baseRole === 'admin' && !isDemo ? null : session?.id;
+const accountId = isDemo ? 'demo' : baseRole === 'admin' ? null : session?.id;
 const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
 if (params.get('mode') === 'class') sessionStorage.setItem(classKey,'1');
+if (params.get('mode') === 'student' && baseRole === 'teacher') sessionStorage.setItem(classKey,'student');
 if (params.get('mode') === 'default') sessionStorage.removeItem(classKey);
-const classMode = sessionStorage.getItem(classKey) === '1' && !location.pathname.endsWith('/live.html');
-const id = classMode ? 'class' : baseRole;
+const quizMode = location.pathname.endsWith('/live.html') ? null : sessionStorage.getItem(classKey);
+const classMode = quizMode === '1';
+const id = classMode ? 'class' : quizMode === 'student' && baseRole === 'teacher' ? 'student' : baseRole;
+const signedInName = typeof session?.displayName === 'string' ? session.displayName : '';
 const profileId = role => accountId ? accountId+'.'+role : role;
 const MAX_RESULTS = 3000;
 const normal = s => String(s || '').toLowerCase();
 const display = key => names[key] || key;
 const accountFor = role => {
   const profile = JSON.parse(localStorage.getItem('aa.profile.'+profileId(role)) || '{}');
-  return {id:role,role,name:profile.nickname || names[role]};
+  const accountName = role === id
+    ? signedInName || (isDemo ? 'Demo player' : accountId ? 'Profile' : baseRole === 'student' ? 'Guest' : names[baseRole])
+    : names[role];
+  return {id:role,role,name:profile.nickname || accountName};
 };
 const users = Object.fromEntries(Object.keys(names).map(role=>[role,accountFor(role)]));
-if (isDemo) for (const [key,name] of Object.entries(window.AbhyaasDemo?.classmates || {})) users[key] = {id:key,role:'student',name};
+if (isDemo) for (const [key,name] of Object.entries(window.AbhyaasDemo?.classmates || {})) {
+  users[key] = { id:key, role:'student', name };
+}
 const account = users[id];
 const prefix = accountId ? 'abhyaas.data.'+accountId+'.' : 'abhyaas.data.';
 const store = {
@@ -45,42 +54,42 @@ const store = {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const BASE_CSS = `*{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background-color:#122131;background-image:radial-gradient(circle at 20% 0%,#28496c 0,transparent 55%),radial-gradient(circle at 100% 100%,#193049 0,transparent 50%);background-attachment:fixed;min-height:100vh}
+body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background-color:#320d2d;background:#fff url('/science-doodles.jpg') repeat center top / 410px auto;background-attachment:fixed;min-height:100vh}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-.card{width:100%;max-width:400px;background:rgba(25,40,56,.92);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card{width:100%;max-width:400px;background:rgba(56,20,50,.92);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:22px}
-h1{font-size:1.55rem;margin:0 0 6px}p.sub{margin:0 0 22px;color:#d0dbe6;font-size:.95rem;line-height:1.45}
-label{display:block;font-size:.88rem;color:#d0dbe6;margin:14px 0 6px}
+h1{font-size:1.55rem;margin:0 0 6px}p.sub{margin:0 0 22px;color:#e9cde1;font-size:.95rem;line-height:1.45}
+label{display:block;font-size:.88rem;color:#e9cde1;margin:14px 0 6px}
 input,select{width:100%;font:inherit;font-size:1.05rem;padding:12px 14px;border-radius:11px;border:1px solid rgba(255,255,255,.22);background:rgba(0,0,0,.25);color:#fff;outline:none}
 select option{color:#000}input:focus,select:focus{border-color:#ffd25c;box-shadow:0 0 0 3px rgba(255,210,92,.25)}
 .pw{position:relative}.pw input{padding-right:52px}
-.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:#d0dbe6;cursor:pointer;display:grid;place-items:center}
+.eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;border-radius:9px;background:transparent;color:#e9cde1;cursor:pointer;display:grid;place-items:center}
 .eye:hover{background:rgba(255,255,255,.1);color:#fff}.eye svg{width:22px;height:22px}
-.go{display:block;width:100%;margin-top:22px;padding:13px;border:0;border-radius:12px;background:#ffd25c;color:#122131;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;text-align:center;text-decoration:none}
+.go{display:block;width:100%;margin-top:22px;padding:13px;border:0;border-radius:12px;background:#ffd25c;color:#320d2d;font:inherit;font-weight:700;font-size:1.05rem;cursor:pointer;text-align:center;text-decoration:none}
 .go:hover{background:#ffdd80}
 .err{background:rgba(235,74,96,.22);border:1px solid rgba(255,164,179,.5);color:#ffd0d7;border-radius:10px;padding:10px 12px;font-size:.92rem;margin-bottom:6px}
 .ok{background:rgba(26,197,138,.18);border:1px solid rgba(135,245,187,.5);color:#bff7da;border-radius:10px;padding:10px 12px;font-size:.92rem;margin-bottom:6px}
 .links{display:flex;justify-content:space-between;gap:10px;margin-top:20px;font-size:.92rem}
 .links a,a.lnk{color:#ffe198;text-decoration:none}.links a:hover,a.lnk:hover{text-decoration:underline}
-.help{margin:22px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);color:#bfccd9;font-size:.85rem;line-height:1.45;text-align:center}`;
+.help{margin:22px 0 0;padding-top:14px;border-top:1px solid rgba(255,255,255,.12);color:#dcbcd2;font-size:.85rem;line-height:1.45;text-align:center}`;
 const ADMIN_CSS = `.wrap{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}.top .brand{margin:0}
 .nav{display:flex;gap:16px;flex-wrap:wrap;font-size:.92rem}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 22px}
-.stat{background:rgba(25,40,56,.85);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px}.stat b{display:block;font-size:1.6rem}.stat span{color:#d0dbe6;font-size:.85rem}
-section.box{background:rgba(25,40,56,.88);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;margin-bottom:22px}
-section.box h2{margin:0 0 4px;font-size:1.2rem}section.box p.note{margin:0 0 14px;color:#bfccd9;font-size:.88rem}
+.stat{background:rgba(56,20,50,.85);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:14px 16px}.stat b{display:block;font-size:1.6rem}.stat span{color:#e9cde1;font-size:.85rem}
+section.box{background:rgba(56,20,50,.88);border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:20px;margin-bottom:22px}
+section.box h2{margin:0 0 4px;font-size:1.2rem}section.box p.note{margin:0 0 14px;color:#dcbcd2;font-size:.88rem}
 .scroll{overflow-x:auto}
 table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid rgba(255,255,255,.1);white-space:nowrap;vertical-align:middle}
-th{color:#ffe198;font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0;background:#192939}
+th{color:#ffe198;font-weight:600;font-size:.8rem;text-transform:uppercase;letter-spacing:.03em;position:sticky;top:0;background:#3a1434}
 td input,td select{padding:7px 9px;font-size:.9rem;border-radius:8px;min-width:120px}td input[name=name]{min-width:190px}td input.pwin{min-width:150px;font-family:ui-monospace,Menlo,monospace}
 .pill{display:inline-block;padding:3px 9px;border-radius:999px;font-size:.78rem;font-weight:700}
-.p-ok{background:#1f6b4f;color:#c9f7e1}.p-bad{background:#7b2335;color:#ffd0d7}.hostck{display:inline-flex;gap:4px;align-items:center;font-size:.78rem;margin-top:4px;white-space:nowrap}.hostck input{width:auto}.p-role{background:#334e6a;color:#dbeafb}.p-warn{background:#7a5a12;color:#ffe9b0}
+.p-ok{background:#1f6b4f;color:#c9f7e1}.p-bad{background:#7b2335;color:#ffd0d7}.hostck{display:inline-flex;gap:4px;align-items:center;font-size:.78rem;margin-top:4px;white-space:nowrap}.hostck input{width:auto}.p-role{background:#5a2a6a;color:#f1d7ff}.p-warn{background:#7a5a12;color:#ffe9b0}
 .btn{font:inherit;font-size:.85rem;font-weight:600;padding:7px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.08);color:#fff;cursor:pointer}
-.btn:hover{background:rgba(255,255,255,.16)}.btn.y{background:#ffd25c;color:#122131;border-color:#ffd25c}.btn.r{border-color:#ff9aac;color:#ffc3ce}
+.btn:hover{background:rgba(255,255,255,.16)}.btn.y{background:#ffd25c;color:#320d2d;border-color:#ffd25c}.btn.r{border-color:#ff9aac;color:#ffc3ce}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:end}.row label{margin:0 0 4px}.row>div{flex:1;min-width:160px}
 .msg{margin-bottom:16px}.inline{display:inline}.filters{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}.filters select{width:auto;min-width:180px;padding:8px 10px;font-size:.9rem}
-.muted{color:#b1becc}.tall{max-height:520px;overflow:auto}`;
+.muted{color:#cfaec6}.tall{max-height:520px;overflow:auto}`;
 function pct(r) { return r.total ? Math.round((r.score / r.total) * 100) : 0; }
 const IST = 5.5 * 3600e3;
 const dayKey = t => new Date(new Date(t).getTime() + IST).toISOString().slice(0, 10);
@@ -320,9 +329,9 @@ async function readResults(store, ids) {
   return all.sort((a, b) => (a.time < b.time ? 1 : -1));
 }
 function quizExtras(id, account) {
-  const admin = account.role === "admin";
+  const admin = baseRole === "admin";
   return `<div id="aaHello" role="status"><b>Hi, ${esc(account.name)}!</b> <span id="aaGreeting"></span></div>
-<div id="aaBar" data-quiz-mode="${account.role === "class" ? "class" : canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${account.role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
+<div id="aaBar" data-account-role="${baseRole}" data-view-role="${id}" data-quiz-mode="${account.role === "class" ? "class" : canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${account.role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
 <div id="aaPlay"><button type="button" id="aaReportBtn" title="Report a problem with this question">⚠️ Report</button><button type="button" id="aaProjBtn" title="Big screen mode for a projector">📽️ Projector</button></div>
 <div id="aaShop" class="aaShopWrap" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaShopT" style="max-width:720px"><div class="aaTop2"><h2 id="aaShopT" style="margin:0">⚡ Power-up shop</h2><span id="aaShopInfo"></span></div><div id="aaShopBody"></div><div style="text-align:right"><button type="button" id="aaShopClose">Back to quiz</button></div></div></div>
 <div id="aaModal" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaMT"><h2 id="aaMT"></h2><p id="aaMQ"></p>
@@ -330,54 +339,54 @@ function quizExtras(id, account) {
 <label for="aaNote" id="aaNL">Anything to add? (optional)</label><textarea id="aaNote" maxlength="600"></textarea><p id="aaMsg" role="status"></p>
 <div class="aaBtns"><button type="button" id="aaCancel">Cancel</button><button type="button" id="aaSend">Send</button></div></div></div>
 <style>
-#aaHello{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:40;padding:8px 18px;border-radius:999px;background:#ffd25c;color:#122131;font:500 .95rem Rubik,system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:aaHide .4s ease 7s forwards}
+#aaHello{position:fixed;top:84px;left:50%;transform:translateX(-50%);z-index:40;padding:8px 18px;border-radius:999px;background:#ffd25c;color:#320d2d;font:500 .95rem Rubik,system-ui,sans-serif;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.25);animation:aaHide .4s ease 7s forwards}
 #aaHello b{font-weight:700}@keyframes aaHide{to{opacity:0;visibility:hidden}}
 #aaBar,#aaPlay{position:fixed;left:14px;bottom:10px;z-index:40;display:flex;gap:8px;flex-wrap:wrap}
-#aaBar a,#aaBar button,#aaPlay button{padding:8px 13px;border-radius:999px;background:rgba(25,40,56,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:600 .9rem Rubik,system-ui,sans-serif;text-decoration:none;white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-#aaBar a:hover,#aaBar button:hover,#aaPlay button:hover{background:#2b415a}#aaBar a.aaN{background:#ffd25c;color:#122131;border-color:#ffd25c}
+#aaBar a,#aaBar button,#aaPlay button{padding:8px 13px;border-radius:999px;background:rgba(56,20,50,.92);border:1px solid rgba(255,255,255,.2);color:#fff;font:600 .9rem Rubik,system-ui,sans-serif;text-decoration:none;white-space:nowrap;max-width:40vw;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+#aaBar a:hover,#aaBar button:hover,#aaPlay button:hover{background:#5a2350}#aaBar a.aaN{background:#ffd25c;color:#320d2d;border-color:#ffd25c}
 #aaPlay{left:auto;right:14px;bottom:auto;top:84px}#aaPlay button{padding:6px 11px;font-size:.82rem;opacity:.85}
-html.light #aaBar a,html.light #aaBar button,html.light #aaPlay button{background:#fff;color:#122131;border-color:#c9d4e0}html.light #aaBar a.aaN{background:#ffd25c}
+html.light #aaBar a,html.light #aaBar button,html.light #aaPlay button{background:#fff;color:#320d2d;border-color:#e3c6d8}html.light #aaBar a.aaN{background:#ffd25c}
 body:not(.lobby) #aaBar,body:not(.lobby) #aaHello,body:not(.lobby) #aaTop{display:none}body:not(.playing) #aaPlay{display:none}
 body.lobby{padding-bottom:58px}
 #aaTop{display:flex;flex-direction:column;gap:10px;margin:14px auto 0;max-width:1100px;width:100%;padding:0 20px;box-sizing:border-box;position:relative;z-index:2}
-.aaAnn{padding:12px 16px;border-radius:14px;background:#ffd25c;color:#122131;font:600 1rem Rubik,system-ui,sans-serif}.aaAnn.important{background:#e5485f;color:#fff}
+.aaAnn{padding:12px 16px;border-radius:14px;background:#ffd25c;color:#320d2d;font:600 1rem Rubik,system-ui,sans-serif}.aaAnn.important{background:#e5485f;color:#fff}
 .aaRow{display:flex;gap:10px;flex-wrap:wrap;align-items:stretch}
-.aaCard{flex:1;min-width:240px;padding:12px 14px;border-radius:14px;background:rgba(25,40,56,.85);border:1px solid rgba(255,255,255,.16);color:#fff;font:400 .92rem Rubik,system-ui,sans-serif}
-.aaCard b{font-weight:700}.aaCard .ok{color:#7df0b5}.aaCard .due{color:#ffd25c}html.light .aaCard{background:#fff;color:#122131;border-color:#d6dfe9}
+.aaCard{flex:1;min-width:240px;padding:12px 14px;border-radius:14px;background:rgba(56,20,50,.85);border:1px solid rgba(255,255,255,.16);color:#fff;font:400 .92rem Rubik,system-ui,sans-serif}
+.aaCard b{font-weight:700}.aaCard .ok{color:#7df0b5}.aaCard .due{color:#ffd25c}html.light .aaCard{background:#fff;color:#320d2d;border-color:#ecd3e2}
 .aaStreak{flex:0 0 auto;min-width:0;text-align:center;font-weight:700}
 #aaModal,#aaShop{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px}#aaModal[hidden],#aaShop[hidden]{display:none}
 #aaShopClose{font:700 .95rem Rubik,system-ui,sans-serif;padding:10px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}
-.aaBox{width:100%;max-width:460px;background:#192939;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:22px;font:400 1rem Rubik,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.4)}
-.aaBox h2{margin:0 0 6px;font-size:1.25rem}.aaBox p{margin:0 0 8px;color:#d0dbe6;font-size:.92rem;line-height:1.4}.aaBox label{display:block;margin:12px 0 6px;font-size:.88rem;color:#d0dbe6}
+.aaBox{width:100%;max-width:460px;background:#3a1434;color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:18px;padding:22px;font:400 1rem Rubik,system-ui,sans-serif;box-shadow:0 20px 60px rgba(0,0,0,.4)}
+.aaBox h2{margin:0 0 6px;font-size:1.25rem}.aaBox p{margin:0 0 8px;color:#e9cde1;font-size:.92rem;line-height:1.4}.aaBox label{display:block;margin:12px 0 6px;font-size:.88rem;color:#e9cde1}
 .aaBox select,.aaBox textarea{width:100%;font:inherit;padding:10px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.25);color:#fff}.aaBox select option{color:#000}.aaBox textarea{min-height:90px}
-.aaBtns{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.aaBtns button{font:inherit;font-weight:700;padding:10px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}.aaBtns #aaSend{background:#ffd25c;color:#122131;border-color:#ffd25c}
+.aaBtns{display:flex;justify-content:flex-end;gap:10px;margin-top:14px}.aaBtns button{font:inherit;font-weight:700;padding:10px 16px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:transparent;color:#fff;cursor:pointer}.aaBtns #aaSend{background:#ffd25c;color:#320d2d;border-color:#ffd25c}
 #aaBoard{margin-top:18px}#aaBoard table{width:100%;border-collapse:collapse}#aaBoard td,#aaBoard th{padding:8px 10px;text-align:left;border-bottom:1px solid rgba(127,127,127,.25)}#aaBoard tr.me{background:rgba(255,210,92,.22);font-weight:700}
 html.aaProj body.playing main.arena{zoom:1.3}
 html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!important}
 #aaPow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:12px auto 0;max-width:900px;font:600 .9rem Rubik,system-ui,sans-serif}
 #aaPow .aaPowT{opacity:.8;margin-right:4px}
 #aaPow button{font:inherit;padding:7px 12px;border-radius:999px;border:1px solid rgba(255,210,92,.6);background:rgba(255,210,92,.12);color:inherit;cursor:pointer}
-#aaPow button:hover:not(:disabled){background:#ffd25c;color:#122131}#aaPow button:disabled{opacity:.4;cursor:default}
+#aaPow button:hover:not(:disabled){background:#ffd25c;color:#320d2d}#aaPow button:disabled{opacity:.4;cursor:default}
 #aaPow button b{margin-left:4px;padding:0 6px;border-radius:999px;background:rgba(0,0,0,.25)}
 #aaPow .aaHint{flex-basis:100%;text-align:center;padding:8px 12px;border-radius:12px;background:rgba(255,210,92,.15);font-weight:500}
 .answer.aaGone{visibility:hidden}
 #aaShop .aaGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px;margin:12px 0}
 #aaShop .aaItem{border:1px solid rgba(127,127,127,.35);border-radius:14px;padding:10px 12px;font-size:.9rem;line-height:1.35}
-#aaShop .aaItem b{font-size:1rem}#aaShop .aaItem button{margin-top:8px;width:100%;font:700 .9rem Rubik,system-ui,sans-serif;padding:8px;border-radius:10px;border:0;background:#ffd25c;color:#122131;cursor:pointer}
+#aaShop .aaItem b{font-size:1rem}#aaShop .aaItem button{margin-top:8px;width:100%;font:700 .9rem Rubik,system-ui,sans-serif;padding:8px;border-radius:10px;border:0;background:#ffd25c;color:#320d2d;cursor:pointer}
 #aaShop .aaItem button:disabled{opacity:.45;cursor:default}#aaShop .aaTop2{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-#aaToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;padding:10px 18px;border-radius:999px;background:#ffd25c;color:#122131;font:600 .95rem Rubik,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)}
+#aaToast{position:fixed;left:50%;top:18px;transform:translateX(-50%);z-index:60;padding:10px 18px;border-radius:999px;background:#ffd25c;color:#320d2d;font:600 .95rem Rubik,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.3)}
 .aaCard.late{border-color:#ff7a8f;background:rgba(150,30,55,.9)}.aaCard.late .due{color:#ffd0d7;font-weight:700}html.light .aaCard.late{background:#ffe3e8;border-color:#e5485f}html.light .aaCard.late .due{color:#b3243c}
-.aaStar{padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,#ffd25c,#ffb347);color:#122131;font:600 1rem Rubik,system-ui,sans-serif}
+.aaStar{padding:12px 16px;border-radius:14px;background:linear-gradient(90deg,#ffd25c,#ffb347);color:#320d2d;font:600 1rem Rubik,system-ui,sans-serif}
 .aaQ .aaQq{font-size:1.05rem;font-weight:600;margin:6px 0 10px;line-height:1.4}.aaQ .aaQo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .aaQ .aaQo button{font:inherit;text-align:left;padding:9px 12px;border-radius:11px;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.2);color:inherit;cursor:pointer}.aaQ .aaQo button:hover:not(:disabled){border-color:#ffd25c}
-.aaQ .aaQo button.r{background:#1f7a55;border-color:#4ade80;color:#fff}.aaQ .aaQo button.w{background:#8a2438;border-color:#ff7a8f;color:#fff}.aaQ .aaQo b{margin-right:6px}html.light .aaQ .aaQo button{background:#f8fbfe;border-color:#c9d4e0}
+.aaQ .aaQo button.r{background:#1f7a55;border-color:#4ade80;color:#fff}.aaQ .aaQo button.w{background:#8a2438;border-color:#ff7a8f;color:#fff}.aaQ .aaQo b{margin-right:6px}html.light .aaQ .aaQo button{background:#fff7fb;border-color:#e3c6d8}
 @media(max-width:600px){.aaQ .aaQo{grid-template-columns:1fr}}
-.aaTabs{display:flex;gap:6px;margin:6px 0 10px}.aaTabs button{font:inherit;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}.aaTabs button.on{background:#ffd25c;color:#122131;border-color:#ffd25c}
+.aaTabs{display:flex;gap:6px;margin:6px 0 10px}.aaTabs button{font:inherit;font-weight:600;padding:6px 12px;border-radius:999px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}.aaTabs button.on{background:#ffd25c;color:#320d2d;border-color:#ffd25c}
 #aaReview{margin-top:18px}#aaReview summary{cursor:pointer;margin-top:14px}#aaReview .aaRvTop{display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between}#aaReview .aaRvBtns{display:flex;gap:8px;flex-wrap:wrap}
-#aaReview .aaRvBtns button{font:inherit;font-weight:700;padding:9px 14px;border-radius:11px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}#aaReview .aaRvBtns button.p{background:#ffd25c;color:#122131;border-color:#ffd25c}
+#aaReview .aaRvBtns button{font:inherit;font-weight:700;padding:9px 14px;border-radius:11px;border:1px solid rgba(127,127,127,.4);background:transparent;color:inherit;cursor:pointer}#aaReview .aaRvBtns button.p{background:#ffd25c;color:#320d2d;border-color:#ffd25c}
 #aaReview .aaRvI{padding:10px 12px;border-radius:12px;border:1px solid rgba(127,127,127,.3);margin:8px 0;line-height:1.45}#aaReview .aaRvI .g{color:#4ade80;font-weight:600}#aaReview .aaRvI .x{color:#ff8a9c}html.light #aaReview .aaRvI .g{color:#137a4f}html.light #aaReview .aaRvI .x{color:#b3243c}
 #aaReview .aaRvI small{opacity:.75}#aaReview h3{margin:16px 0 4px}
-@media print{#aaBar,#aaPlay,#aaHello,header,.resultActions,#aaReview .aaRvBtns{display:none!important}#aaReview details{display:block}#aaReview details>*{display:block}}html.aaProj body.playing #aaProjBtn{background:#ffd25c;color:#122131}
+@media print{#aaBar,#aaPlay,#aaHello,header,.resultActions,#aaReview .aaRvBtns{display:none!important}#aaReview details{display:block}#aaReview details>*{display:block}}html.aaProj body.playing #aaProjBtn{background:#ffd25c;color:#320d2d}
 @media(max-width:900px){#aaBar{position:static;justify-content:center;margin:0 auto 28px;padding:0 12px}#aaHello{top:70px;white-space:normal;width:max-content;max-width:92vw;text-align:center}#aaPlay{top:auto;bottom:8px;right:8px}#aaProjBtn{display:none}}
 </style>
 <script>(function(){
@@ -485,7 +494,7 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
  function boardHtml(d){
   if(!d||(!d.enabled&&ME!=='admin'))return '';
   var B=boardTab==='all'?d.all:d.week;
-  var h='<div class="panel" id="aaBoard"><h2>🏆 Class leaderboard</h2><div class="aaTabs"><button type="button" data-aab="week" class="'+(boardTab==='week'?'on':'')+'">This week</button><button type="button" data-aab="all" class="'+(boardTab==='all'?'on':'')+'">All time</button></div>';
+  var h='<div class="panel" id="aaBoard"><h2>🏆 Browser leaderboard</h2><div class="aaTabs"><button type="button" data-aab="week" class="'+(boardTab==='week'?'on':'')+'">This week</button><button type="button" data-aab="all" class="'+(boardTab==='all'?'on':'')+'">All time</button></div>';
   if(!d.enabled)h+='<p style="opacity:.75">Only you (admin) can see this; it is off for students.</p>';
   if(B.me)h+=B.me.rank?'<p>You are <b>'+(MEDAL[B.me.rank-1]||'#'+B.me.rank)+'</b> of '+B.players+' with <b>'+B.me.points+' points</b>'+(B.me.coins!=null?' and <b>🪙 '+B.me.coins+' coins</b>':'')+'.</p>':'<p>Answer practice questions correctly to get points. You have 0 so far'+(boardTab==='week'?' this week':'')+'.</p>';
   if(d.improved&&boardTab==='week')h+='<p>📈 Most improved this week: <b>'+esc(d.improved.name)+'</b> (+'+d.improved.up+' points on last week)</p>';
@@ -684,22 +693,22 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
 }
 
 function localPage(title,body,wide=false) {
-  const html = '<!doctype html><html><head><title>'+title+' · Abhyaas</title><style>'+BASE_CSS+ADMIN_CSS+
-    '.localForm{display:flex;gap:14px;align-items:end;flex-wrap:wrap}.localForm>div{flex:1;min-width:140px}.localForm button{margin:0;width:auto}table{min-width:480px}.box p{overflow-wrap:anywhere}button,a{touch-action:manipulation}.card button[type=submit]{width:100%;margin-top:20px;padding:12px;border-radius:10px;background:#ffd25c;color:#122131;border:0;cursor:pointer;font:inherit;font-weight:bold}.card .links a{font-weight:600}h2{font-size:1.25rem}</style></head><body>'+
+  const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' · Abhyaas</title><style>'+BASE_CSS+ADMIN_CSS+
+    (wide ? 'body{color:#32132d}section.box,.box{background:#fff;color:#32132d;border-color:#dec9d8}label,p.sub,.note{color:#68435c}input,select{background:#fff;color:#32132d;border-color:#dec9d8}' : '')+
+    '.localForm{display:flex;gap:14px;align-items:end;flex-wrap:wrap}.localForm>div{flex:1;min-width:140px}.localForm button{margin:0;width:auto}table{min-width:480px}.box p{overflow-wrap:anywhere}button,a{touch-action:manipulation}.card button[type=submit]{width:100%;margin-top:20px;padding:12px;border-radius:10px;background:#ffd25c;color:#320d2d;border:0;cursor:pointer;font:inherit;font-weight:bold}.card .links a{font-weight:600}h2{font-size:1.25rem}</style></head><body>'+
     (wide ? body : '<main class="center"><section class="card">'+body+'</section></main>')+'</body></html>';
   return new Response(html,{headers:{'Content-Type':'text/html'}});
 }
 function profilePage(){
-  const classLink = classMode ? '<a href="/?mode=default">Exit Class Quiz</a>' : '<a href="/?mode=class">Class Quiz</a>';
   const accountLink = !isDemo && (accountId || baseRole === 'admin')
     ? '<form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form>'
     : '<a href="/login">Log in or sign up</a>';
-  const adminLink = id === 'admin' ? '<a href="/__admin">Admin panel</a>' : '';
+  const adminLink = baseRole === 'admin' ? '<a href="/__admin">Admin panel</a>' : '';
   return localPage('Profile','<div class="brand"><img width="30" src="favicon.svg" alt="">Abhyaas</div><h1>'+
-    esc(names[id])+'</h1><a class="go" href="/">Home</a><div class="links">'+classLink+adminLink+accountLink+'</div>');
+    esc(account.name)+'</h1><a class="go" href="/">Home</a><div class="links">'+adminLink+accountLink+'</div>');
 }
 async function dashboard(request){
-  if(id!=='admin')return profilePage();
+  if(baseRole!=='admin')return profilePage();
   const settings=await store.get('settings',{type:'json'});
   let assignments=await getJSON(store,'assignments',[]);
   let reports=await getJSON(store,'reports',[]);
@@ -733,12 +742,12 @@ async function dashboard(request){
       await store.setJSON('reports',reports);
     }
   }
-  const results=await readResults(store,Object.keys(users));
+  const results=await readResults(store,Object.keys(names));
   const options=chapters.map((c,k)=>c.number?'<option value="'+k+'">'+esc(bank.subjects[c.subject]+' · '+c.title)+'</option>':'').join('');
   const button=(action,key,value,label)=>'<form action="/__admin" method="post"><input type="hidden" name="action" value="'+action+'"><input type="hidden" name="'+key+'" value="'+esc(value)+'"><button class="btn">'+label+'</button></form>';
   const cards=assignments.map(a=>'<div class="top"><span>'+esc(a.chapter)+' · Test '+a.test+' · '+(a.for==='class'?'Class Quiz':'Student')+(a.due?' · Due '+esc(a.due):'')+'</span>'+button('remove','created',a.created,'Remove')+'</div>').join('');
   const feedback=reports.slice().reverse().map(r=>'<div class="top"><p>'+esc(r.ctx?.question||r.reason||'Suggestion')+' '+esc(r.note)+'</p>'+button('resolve','report',r.rid,r.fixed?'Reopen':'Mark resolved')+'</div>').join('');
-  const rows=results.map(r=>'<tr><td>'+esc(new Date(r.time).toLocaleDateString())+'</td><td>'+esc(isDemo ? users[r.user].name : names[r.user])+'</td><td>'+esc(r.chapter||'Practice')+'</td><td>'+esc(r.mode)+'</td><td>'+r.score+' / '+r.total+'</td></tr>').join('');
+  const rows=results.map(r=>'<tr><td>'+esc(new Date(r.time).toLocaleDateString())+'</td><td>'+esc(names[r.user])+'</td><td>'+esc(r.chapter||'Practice')+'</td><td>'+esc(r.mode)+'</td><td>'+r.score+' / '+r.total+'</td></tr>').join('');
   return localPage('Admin',`<main class="wrap"><div class="top"><h1>Admin</h1><nav class="nav"><a class="lnk" href="/">Home</a><a class="lnk" href="/me/#class">Class quizzes</a><form action="/auth/logout" method="post" data-native-submit><button class="btn" type="submit">Sign out</button></form></nav></div>
     <p>These settings and scores apply to this browser only.</p>${msg?'<p class="ok" role="status">'+msg+'</p>':''}
     <section class="box"><h2>Announcement</h2><form action="/__admin" method="post"><input type="hidden" name="action" value="settings">
@@ -757,9 +766,9 @@ async function handle(request){
   const path=url.pathname;
   if(path==='/__account')return profilePage();
   if(path==='/__admin')return dashboard(request);
-  if(path==='/__admin/scores.csv' && id==='admin'){
-    const rows=await readResults(store,Object.keys(users));
-    const csv=[['Date','Role','Chapter','Mode','Score','Total'],...rows.map(r=>[r.time,isDemo ? users[r.user].name : names[r.user],r.chapter,r.mode,r.score,r.total])];
+  if(path==='/__admin/scores.csv' && baseRole==='admin'){
+    const rows=await readResults(store,Object.keys(names));
+    const csv=[['Date','Role','Chapter','Mode','Score','Total'],...rows.map(r=>[r.time,names[r.user],r.chapter,r.mode,r.score,r.total])];
     return new Response(csv.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n'),{headers:{'Content-Disposition':'attachment; filename="Abhyaas-scores.csv"'}});
   }
   if(path==='/__extras')return new Response(quizExtras(id,account));
@@ -959,27 +968,68 @@ async function handle(request){
   return json({error:'Unknown local action.'},404);
 }
 const requestLive=async (url,options)=>{
-  if(isDemo && url==='/__live/create')return json({error:'This is the demo. Log in as a teacher to host a real Live Quiz.'},403);
+  if(isDemo)return json({error:'Log in to join or host a real Live Quiz.'},403);
+  let key=sessionStorage.getItem('live.session.'+profileId(id));
+  if(!key){key=crypto.randomUUID();sessionStorage.setItem('live.session.'+profileId(id),key);}
   const headers=new Headers(options?.headers);
+  headers.set('X-Player',key);
   const body=options?.body?JSON.parse(options.body):null;
   if(body && (url==='/__live/join'||url==='/__live/create')){
-    body.name=body.name||account.name;
+    body.name=account.name;
+    body.inv=(await getWallet(store,id)).inv;
   }
-  return window.AbhyaasPages.guestLive(url,{...options,headers,body:body?JSON.stringify(body):undefined});
+  if(window.AbhyaasPages?.guestLive){
+    return window.AbhyaasPages.guestLive(url,{...options,headers,body:body?JSON.stringify(body):undefined});
+  }
+  const path=url.replace('/__live/','/room/');
+  const requestOptions={...options,headers,body:body?JSON.stringify(body):undefined};
+  const response=window.AbhyaasPages
+    ? await window.AbhyaasPages.room(path,requestOptions)
+    : await fetch(new URL(path,root),requestOptions);
+  if(response.ok && url==='/__live/power'){
+    const wallet=await getWallet(store,id);
+    wallet.inv[body.item]=Math.max(0,(wallet.inv[body.item]||0)-1);
+    await store.setJSON('wallet/'+id,wallet);
+  }
+  return response;
 };
-const livePub=code=>window.AbhyaasPages.livePub(code);
+async function livePub(code){
+  if(window.AbhyaasPages?.livePub) return window.AbhyaasPages.livePub(code);
+  const response=await requestLive('/__live/view?code='+encodeURIComponent(code));
+  if(!response.ok)return null;
+  const data=await response.json();
+  if(data.result){
+    const key='results/'+id;
+    const rows=await getJSON(store,key,[]);
+    if(!rows.some(r=>r.runId===data.result.runId)){
+      rows.push(data.result);
+      await store.setJSON(key,rows.slice(-MAX_RESULTS));
+    }
+  }
+  return data;
+}
 async function route(path,options){
   if(path.startsWith('/__live/'))return requestLive(path,options);
   const task=()=>handle(new Request(new URL(path,root),options));
   if(options?.method==='POST' && navigator.locks)return navigator.locks.request('abhyaas.write',task);
   return task();
 }
-window.AbhyaasLocal={id:profileId(id),route,livePub,guest:true};
+window.AbhyaasLocal={id:profileId(id),route,livePub,guest:!session?.id && baseRole!=='admin'};
 if(isDemo)window.AbhyaasLocal.demo={
   role:id,
   name:account.name,
   coins:async()=>(await coinsOf(store,'student')).coins,
-  async setCoins(n){const c=await coinsOf(store,'student');c.wallet.spent=c.earned-n+banked(c.wallet);await store.setJSON('wallet/student',c.wallet);},
-  async fillPowers(){const w=await getWallet(store,'student');for(const k of Object.keys(SHOP))if(k!=='bank'&&k!=='mystery')w.inv[k]=Math.max(w.inv[k]||0,3);await store.setJSON('wallet/student',w);},
+  async setCoins(n){
+    const balance=await coinsOf(store,'student');
+    balance.wallet.spent=balance.earned-n+banked(balance.wallet);
+    await store.setJSON('wallet/student',balance.wallet);
+  },
+  async fillPowers(){
+    const wallet=await getWallet(store,'student');
+    for(const key of Object.keys(SHOP)){
+      if(key!=='bank'&&key!=='mystery')wallet.inv[key]=Math.max(wallet.inv[key]||0,3);
+    }
+    await store.setJSON('wallet/student',wallet);
+  }
 };
 })();

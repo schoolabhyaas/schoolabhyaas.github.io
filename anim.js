@@ -3,7 +3,8 @@
 (function () {
   'use strict';
   var isAdmin = function () { return /(\?|&)p=(\/|%2F)__admin/i.test(location.search); };
-  var calm = matchMedia('(prefers-reduced-motion:reduce)').matches;   // the device asks for less movement: only a soft fade
+  if (!Element.prototype.animate) return;
+  var motion = matchMedia('(prefers-reduced-motion: reduce)');
   var FX = {
     drop: [650, [{ transform: 'translateY(-140px)', opacity: 0, easing: 'cubic-bezier(.5,0,.9,.5)' }, { opacity: 1, offset: .25 }, { transform: 'translateY(0)', offset: .5, easing: 'ease-out' }, { transform: 'translateY(-26px)', offset: .67, easing: 'ease-in' }, { transform: 'translateY(0)', offset: .82, easing: 'ease-out' }, { transform: 'translateY(-7px)', offset: .91, easing: 'ease-in' }, { transform: 'translateY(0)', opacity: 1 }]],
     fall: [520, [{ transform: 'translateY(-70px) scale(.94)', opacity: 0, easing: 'ease-in' }, { transform: 'translateY(0) scale(1)', opacity: 1, offset: .55, easing: 'ease-out' }, { transform: 'translateY(-10px)', offset: .76, easing: 'ease-in' }, { transform: 'translateY(0)', opacity: 1 }]],
@@ -20,11 +21,15 @@
   var FADE = [220, [{ opacity: 0 }, { opacity: 1 }]];
   var $ = function (s) { return document.querySelector(s); };
   var text = function (s) { var e = $(s); return e ? e.textContent.trim() : ''; };
-  var shown = function (e) { return e.getClientRects().length > 0; };
+  var shown = function (e) {
+    return e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+  };
 
   // What is on the screen now: [group, key, selector, effect, delay before the first block, gap between blocks]
   function scene() {
     var c = document.body.classList, path = location.pathname, list = [];
+    var clip = document.querySelector('#aaIntro');
+    if (clip?.open) return list;
     var add = function (group, key, selector, fx, start, gap) { list.push([group, key, selector, fx, start || 0, gap || 0]); };
     if ($('.account-card')) {
       add('title', '', '.intro > *', 'fall', 0, 80); add('card', '', '.account-card', 'fall', 120); add('fields', '', '.account-card > *', 'up', 330, 60); add('try', '', '.site-header .try', 'pop', 300);
@@ -32,7 +37,7 @@
     }
     var game = $('#game');
     if (game) {
-      add('rail', '', '#aaBar.aaRail > :is(a,button)', 'side', 0, 35);
+      add('rail', '', '#aaBar.aaRail > :is(a,button)', 'side', 0, 26);
       if (c.contains('playing')) {
         var q = text('#game .counter') + text('#game .question h1');
         add('info', '', '#game .gameInfo > :is(.turnInfo,.scoreInfo)', 'up');
@@ -47,16 +52,16 @@
         add('title', '', '#game .mainTitle', 'fall'); add('tabs', '', '#game .subjectTab', 'pop', 100, 60);
         add('chapters', Array.from(document.querySelectorAll('#game .chapterTitle'), function (e) { return e.textContent; }).join('|'), '#game .chapter', 'drop', 180, 90);
         add('choices', '', '#game .choices > *', 'up', 500, 80);
-        add('study', text('.aaStudyPage h1'), '.aaStudyPage :is(h1,h2,details,p)', 'up', 0, 50);
+        add('study', text('.aaStudyPage h1'), ':is(.aaStudyPage,[data-study-shell]) :is(h1,h2,details,p)', 'up', 0, 50);
       } else if ($('#game .results')) {
         var score = text('#game .resultTop'), pct = 0;                                  // never use the counting numbers themselves as the key
-        document.querySelectorAll('#game .stats b').forEach(function (e) { var v = (real.get(e) || e.textContent).match(/^(\d+)%$/); if (v) pct = +v[1]; });
+        document.querySelectorAll('#game .stats b').forEach(function (e) { var v = e.textContent.match(/^(\d+)%$/); if (v) pct = +v[1]; });
         add('title', score, '#game .resultTop > *', 'drop', 0, 90); add('stats', score, '#game .stats > div', 'flip', 250, 110); add('count', score, '#game .stats b', 'count', 250);
         add('actions', score, '#game .resultActions > *', 'pop', 750, 80); add('review', score, '#game .revisionBoard', 'up', 850);
         add('board', text('#aaBoard .aaTabs .on'), '#aaBoard tbody tr', 'side', 200, 70);
         if (pct >= 80) add('party', score, '#game .resultTop', 'bigparty');
       }
-      add('popup', text('#layer h2'), '#layer .modal', 'fall'); add('tests', text('#layer h2'), '#layer .testTile', 'pop', 200, 14);
+      add('popup', text('#layer h2'), '#layer .modal > :is(.modHead,.modBody)', 'up', 0, 45); add('tests', text('#layer h2'), '#layer .testTile', 'pop', 200, 14);
       add('shop', '', '#aaShop .aaBox', 'fall'); add('items', '', '#aaShop .aaItem', 'pop', 200, 35); add('note', '', '#aaModal .aaBox', 'fall');
       return list;
     }
@@ -87,8 +92,8 @@
   }
 
   function confetti(from, big) {
-    if (calm) return;
-    var r = from.getBoundingClientRect(), box = document.createElement('div'), colours = ['#ffd25c', '#7cc4ff', '#8fe0b4', '#ffab7d', '#ffffff'], n = big ? 90 : 34;
+    if (motion.matches) return;
+    var r = from.getBoundingClientRect(), box = document.createElement('div'), colours = ['#ffd25c', '#da9df5', '#8fe0b4', '#ffab7d', '#ffffff'], n = big ? 90 : 34;
     box.setAttribute('aria-hidden', 'true'); box.style.cssText = 'position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:95';
     for (var i = 0; i < n; i++) {
       var p = document.createElement('i'), x = big ? Math.random() * innerWidth : r.left + r.width / 2, y = big ? -20 : r.top + r.height / 3, a = Math.random() * Math.PI * 2, d = 60 + Math.random() * 190;
@@ -99,28 +104,30 @@
         : [{ transform: 'none', opacity: 1, easing: 'cubic-bezier(.1,.8,.3,1)' }, { transform: 'translate(' + dx + 'px,' + dy + 'px) rotate(' + turn / 2 + 'deg)', opacity: 1, offset: .55, easing: 'ease-in' }, { transform: 'translate(' + dx * 1.15 + 'px,' + (dy + 200) + 'px) rotate(' + turn + 'deg)', opacity: 0 }],
         { duration: big ? 1800 + Math.random() * 1200 : 1000 + Math.random() * 350, delay: big ? Math.random() * 500 : 0 });
     }
-    document.documentElement.appendChild(box);
+    box.className = 'aaConfetti';
+    document.body.appendChild(box);
     setTimeout(function () { box.remove(); }, big ? 3800 : 1500);
   }
-  var real = new WeakMap();                                                        // the true text of every number that is counting up
   function countUp(el, wait) {
-    if (calm || el.children.length || real.has(el)) return;
-    var full = el.textContent, m = full.match(/^(\D*)(\d+)(.*)$/); if (!m || +m[2] < 2 || +m[2] > 99999) return;
-    real.set(el, full);
-    setTimeout(function () { if (el.firstChild === node) node.data = full; }, wait + 900);   // always ends on the true number
-    var node = el.firstChild, begin = performance.now() + wait;
-    (function step(now) {
-      if (!el.isConnected || el.firstChild !== node) return;
+    if (motion.matches || el.children.length || el.hasAttribute('data-counting')) return;
+    var full = el.textContent, m = full.match(/^(\D*)(\d+)(.*)$/);
+    if (!m || +m[2] < 2 || +m[2] > 99999) return;
+    var begin = performance.now() + wait;
+    var clear = function () { el.removeAttribute('data-counting'); };
+    setTimeout(clear, wait + 850);
+    requestAnimationFrame(function step(now) {
+      if (!el.isConnected || motion.matches || el.textContent !== full) { clear(); return; }
       var k = Math.max(0, Math.min(1, (now - begin) / 700));
-      node.data = k < 1 ? m[1] + Math.round(+m[2] * (1 - Math.pow(1 - k, 3))) + m[3] : full;
-      if (k < 1) requestAnimationFrame(step);
-    })(performance.now());
+      if (k >= 1) { clear(); return; }
+      el.setAttribute('data-counting', m[1] + Math.round(+m[2] * (1 - Math.pow(1 - k, 3))) + m[3]);
+      requestAnimationFrame(step);
+    });
   }
 
   var state = {}, seen = new WeakSet();
   function play() {
     if (!document.body || isAdmin()) return;
-    var now = performance.now(), live = {};
+    var now = performance.now(), live = {}, calm = motion.matches;
     scene().forEach(function (g) {
       var items = Array.from(document.querySelectorAll(g[2])).filter(shown); if (!items.length) return;
       var id = g[0], s = state[id]; live[id] = 1;
@@ -129,7 +136,7 @@
       if (g[3] === 'count') { if (s.fresh) items.forEach(function (el, i) { countUp(el, g[4] + i * 110); }); return; }
       var fx = calm ? FADE : FX[g[3]], n = 0;
       items.forEach(function (el, i) {
-        var wait = calm ? 0 : g[4] + Math.min(i, 45) * g[5], past = now - s.at;
+        var wait = calm ? 0 : g[4] + Math.min(i, 16) * g[5], past = now - s.at;
         if (g[1] === '*') { var name = el.firstChild ? el.firstChild.textContent : ''; if (s.names[name]) return; s.names[name] = 1; wait = n++ * g[5]; past = 0; }
         else if (seen.has(el) && !s.fresh) return;
         seen.add(el);
@@ -139,7 +146,12 @@
     });
     for (var id in state) if (!live[id]) delete state[id];                         // gone from the screen: animate again next time
   }
-  var watcher = new MutationObserver(play);
+  var queued = false;
+  var watcher = new MutationObserver(function () {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(function () { queued = false; play(); });
+  });
   watcher.observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'class', 'aria-selected'] });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', play); else play();
 })();

@@ -1,0 +1,20 @@
+/* Keep the confirmed score in the page while the visual number counts up. */
+[data-counting] {
+  position: relative;
+  -webkit-text-fill-color: transparent;
+}
+[data-counting]::after {
+  content: attr(data-counting) / "";
+  position: absolute;
+  inset: 0;
+  -webkit-text-fill-color: currentColor;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aaConfetti, [data-counting]::after { display: none; }
+  [data-counting] { -webkit-text-fill-color: currentColor; }
+}
+@media print {
+  .aaConfetti, [data-counting]::after { display: none; }
+  [data-counting] { -webkit-text-fill-color: currentColor; }
+}

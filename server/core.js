@@ -171,9 +171,9 @@ const safeNext = n => (typeof n === "string" && n.startsWith("/") && !n.startsWi
 const ICON = `<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%2312283f'/%3E%3Cpath d='M6 11c5-1.5 9.5-.8 13 2v18c-3.5-2.5-8-3-13-1.6z' fill='%23ffd25c'/%3E%3Cpath d='M34 11c-5-1.5-9.5-.8-13 2v18c3.5-2.5 8-3 13-1.6z' fill='%23ffd25c'/%3E%3C/svg%3E">`;
 const BOOK = `<svg viewBox="0 0 40 40" width="38" height="38" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#ffd25c"/><path d="M8 12c4.5-1.3 8.5-.7 11.5 1.8v16c-3-2.2-7-2.7-11.5-1.4z" fill="#12283f"/><path d="M32 12c-4.5-1.3-8.5-.7-11.5 1.8v16c3-2.2 7-2.7 11.5-1.4z" fill="#12283f"/></svg>`;
 const BASE_CSS = `*{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background-color:#122131;background-image:radial-gradient(circle at 20% 0%,#28496c 0,transparent 55%),radial-gradient(circle at 100% 100%,#193049 0,transparent 50%);background-attachment:fixed;min-height:100vh}
+body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background:#fff url("https://schoolabhyaas.github.io/science-doodles.jpg") repeat center top / 410px auto;background-attachment:fixed;min-height:100vh}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
-.card{width:100%;max-width:400px;background:rgba(25,40,56,.92);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
+.card{width:100%;max-width:400px;background:#381432;border:1px solid #654a67;border-radius:20px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:22px}
 h1{font-size:1.55rem;margin:0 0 6px}p.sub{margin:0 0 22px;color:#d0dbe6;font-size:.95rem;line-height:1.45}
 label{display:block;font-size:.88rem;color:#d0dbe6;margin:14px 0 6px}
@@ -241,7 +241,7 @@ ${note ? `<p class="sub" style="margin:18px 0 0;font-size:.9rem">${note}</p>` : 
 }
 
 // ---------- admin panel ----------
-const ADMIN_CSS = `.wrap{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
+const ADMIN_CSS = `body:has(.wrap){color:#32132d}.wrap{max-width:1200px;margin:0 auto;padding:26px 20px 60px}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px;flex-wrap:wrap}.top .brand{margin:0}
 .nav{display:flex;gap:16px;flex-wrap:wrap;font-size:.92rem}
 .stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:0 0 22px}
@@ -875,10 +875,10 @@ async function adminAction(store, users, adminId, f) {
 }
 
 // ---------- injected into the quiz page ----------
-function quizExtras(id, account) {
+function quizExtras(id, account, role = account.role) {
   const admin = account.role === "admin";
   return `<div id="aaHello" role="status"><b>Hi, ${esc(account.name)}!</b> <span id="aaGreeting"></span></div>
-<div id="aaBar" data-quiz-mode="${account.role === "class" ? "class" : canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${account.role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
+<div id="aaBar" data-account-role="${esc(account.role)}" data-view-role="${esc(role)}" data-quiz-mode="${role === "class" ? "class" : role !== "student" && canHost(account) ? "host" : "practice"}"><a href="/__account" title="Profile">👤 ${esc(account.name)}</a><a href="/me/" class="aaN">📊 My progress</a>${role === "student" ? '<a href="/me/#power" id="aaCoins" title="Your coins: spend them in the power-up shop">🪙 …</a>' : ""}${account.role !== "class" ? `<a href="/live.html${canHost(account) ? "?host=1" : ""}">🎮 ${canHost(account) ? "Host Live Quiz" : "Join Live Quiz"}</a>` : ""}<button type="button" id="aaSuggest">💡 Suggestion</button>${admin ? '<a href="/__admin">⚙️ Admin</a>' : ""}</div>
 <div id="aaPlay"><button type="button" id="aaReportBtn" title="Report a problem with this question">⚠️ Report</button><button type="button" id="aaProjBtn" title="Big screen mode for a projector">📽️ Projector</button></div>
 <div id="aaShop" class="aaShopWrap" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaShopT" style="max-width:720px"><div class="aaTop2"><h2 id="aaShopT" style="margin:0">⚡ Power-up shop</h2><span id="aaShopInfo"></span></div><div id="aaShopBody"></div><div style="text-align:right"><button type="button" id="aaShopClose">Back to quiz</button></div></div></div>
 <div id="aaModal" hidden><div class="aaBox" role="dialog" aria-modal="true" aria-labelledby="aaMT"><h2 id="aaMT"></h2><p id="aaMQ"></p>
@@ -1465,6 +1465,28 @@ export async function handle(request, store) {
     if (await readSession(request)) return redirect(safeNext(url.searchParams.get("next")));
     return loginPage(safeNext(url.searchParams.get("next")), "");
   }
+  if (path === "/__api/google-admin" && request.method === "POST") {
+    const token = request.headers.get("x-aa-token") || "";
+    if (token.length > 8192 || !token.startsWith("eyJ")) return json({ error: "Google sign-in required." }, 403);
+    if (Number(request.headers.get("content-length")) > 8192) return json({ error: "Invalid request." }, 400);
+    const raw = await request.text();
+    if (raw.length > 8192) return json({ error: "Invalid request." }, 400);
+    let googleToken;
+    try { ({ googleToken } = JSON.parse(raw)); } catch { return json({ error: "Invalid request." }, 400); }
+    if (typeof googleToken !== "string" || !googleToken) return json({ error: "Google sign-in required." }, 403);
+    const verified = await fetch("https://schoolabhyaas.in/auth/verify-pages-google-admin", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ supabaseToken: token, googleToken }),
+      redirect: "error", signal: AbortSignal.timeout(7000)
+    }).catch(() => null);
+    if (!verified?.ok || !(await verified.json().catch(() => null))?.authorized) {
+      return json({ error: "Google account is not assigned to the school admin." }, 403);
+    }
+    const admin = (await loadUsers(store)).admin;
+    if (admin?.role !== "admin" || admin.blocked) return json({ error: "School admin is unavailable." }, 403);
+    await logSignIn(store, "admin", "ok", request);
+    return new Response(null, { status: 204, headers: { "x-aa-token": await makeToken("admin"), "Cache-Control": "no-store" } });
+  }
   if (path === "/__logout") return redirect("/__login", { "x-aa-token": cookie("", true) });
 
   // Live Quiz: guests may join without an account, so it checks sign-ins itself.
@@ -1481,12 +1503,15 @@ export async function handle(request, store) {
     return json({ error: "Please sign in." }, 401);
   }
   const id = sessionId;
+  const requestedView = url.searchParams.get("quizView");
+  const quizRole = requestedView === "class" ? "class"
+    : requestedView === "student" && ["teacher", "class"].includes(account.role) ? "student" : account.role;
 
   if (path === "/__hub") return hubPage(id, account);
   if (path === "/__account") return accountPage(id, account);
 
   if (path === "/__api/signin" && request.method === "POST") { if (account.sso) await logSignIn(store, id, "ok", request); return json({ id, name: account.name, role: account.role, pending: !!account.pending }); }
-  if (path === "/__api/me") return json({ id, userId: display(id), name: account.name, role: account.role });
+  if (path === "/__api/me") return json({ id, userId: display(id), name: account.name, role: quizRole, pending: !!account.pending });
 
   if (path === "/__api/result" && request.method === "POST") {
     if (!store) return json({ error: "Saving is not available." }, 503);
@@ -1668,9 +1693,11 @@ export async function handle(request, store) {
     try { await applyAnswers(store, id, [[ch, q, v]]); } catch (e) {}
     return json({ saved: true, mine });
   }
+  const staffClassHistory = ["class", "admin", "teacher"].includes(account.role);
+  const classHistoryKey = staffClassHistory ? "classruns" : "classruns/" + id;
   if (path === "/__api/classrun" && request.method === "POST") {
     if (!store) return json({ error: "Saving is not available." }, 503);
-    if (!["class", "admin", "teacher"].includes(account.role)) return json({ error: "Only the Class Quiz profile can save a Class Quiz." }, 403);
+    if (!staffClassHistory && quizRole !== "class") return json({ error: "Switch to Class Quiz to save this result." }, 403);
     let b; try { b = await request.json(); } catch (e) { return json({ error: "Bad data." }, 400); }
     const n = (v, max) => { const x = Math.trunc(Number(v)); return Number.isFinite(x) && x >= 0 && x <= max ? x : null; };
     const ch = n(b.ch, 99), answers = Array.isArray(b.answers) ? b.answers.slice(0, 200).map(x => n(x, 5)) : [];
@@ -1680,15 +1707,15 @@ export async function handle(request, store) {
     const run = { runId: clip(b.runId, 60), time: new Date().toISOString(), by: id, ch, chapter: clip(b.chapter, 120), subject: clip(b.subject, 40), test: n(b.test, 100000),
       mode: clip(b.mode, 30), teams: n(b.teams, 30) || 1, total: n(b.total, 200) || answers.length, answered: answers.length, score, wrong: answers.length - score - skipped, skipped,
       ended: !!b.ended, winner: clip(b.winner, 80), deductions: Array.isArray(b.deductions) ? b.deductions.slice(0, 30).map(x => n(x, 999) || 0) : [], answers, qids };
-    let list = await getJSON(store, "classruns", []);
+    let list = await getJSON(store, classHistoryKey, []);
     list = list.filter(x => x.runId !== run.runId);
     list.unshift(run);
-    await store.setJSON("classruns", list.slice(0, 80));
+    await store.setJSON(classHistoryKey, list.slice(0, 80));
     return json({ saved: true });
   }
   if (path === "/__api/classruns") {
-    if (!["class", "admin", "teacher"].includes(account.role)) return json([]);
-    return json(await getJSON(store, "classruns", []));
+    if (!staffClassHistory && quizRole !== "class") return json([]);
+    return json(await getJSON(store, classHistoryKey, []));
   }
   if (path === "/__api/report" && request.method === "POST") {
     if (!store) return json({ error: "Saving is not available." }, 503);
@@ -1745,7 +1772,7 @@ export async function handle(request, store) {
     return adminPage(id, users, log, results, message, isError, adminExtras(users, results, settings, assignments, reports, classruns, qotdToday), coins);
   }
   // The quiz page asks for its extra parts (bar, banner, leaderboard, class review ...) here.
-  if (path === "/__extras") return new Response(quizExtras(id, account), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
+  if (path === "/__extras") return new Response(quizExtras(id, account, quizRole), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
   if (path.startsWith("/__")) return redirect("/");
   return json({ error: "Not found." }, 404);
 }

@@ -1,0 +1,255 @@
+html.aaRailReady body.lobby {
+  --aa-rail-width: clamp(3.5rem, 5vw, 5rem);
+  padding-bottom: 0;
+}
+
+html.aaRailReady body.lobby #game > :is(header, main),
+html.aaRailReady body.lobby :is([data-study-shell], .aaStudyPage) {
+  box-sizing: border-box;
+  margin-left: var(--aa-rail-width);
+  width: auto;
+}
+
+body.lobby #aaBar.aaRail {
+  --aa-rail-expanded: clamp(13.5rem, 19vw, 17rem);
+  --aa-rail-row: clamp(2.75rem, 6vh, 3.25rem);
+  --aa-rail-bg: #320d2d;
+  --aa-rail-ink: #fff;
+  --aa-rail-highlight: #ffffff22;
+  --aa-rail-edge: #ffffff30;
+  position: fixed;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  display: flex;
+  flex-flow: column nowrap;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: clamp(3px, .55vh, 8px);
+  width: var(--aa-rail-width);
+  margin: 0;
+  padding: max(8px, env(safe-area-inset-top)) 6px max(8px, env(safe-area-inset-bottom));
+  border: 0;
+  border-right: 1px solid var(--aa-rail-edge);
+  background: var(--aa-rail-bg);
+  color: var(--aa-rail-ink);
+  overflow: hidden auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  transition: width .24s ease;
+}
+
+html.light body.lobby #aaBar.aaRail {
+  --aa-rail-bg: #fff;
+  --aa-rail-ink: #320d2d;
+  --aa-rail-highlight: #f2e7ee;
+  --aa-rail-edge: #e3c6d8;
+}
+
+body.lobby #aaBar.aaRail:is(:focus-within, :has(#aaRoleOptions:not([hidden]))) {
+  width: var(--aa-rail-expanded);
+}
+@media (hover: hover) {
+  body.lobby #aaBar.aaRail:hover { width: var(--aa-rail-expanded); }
+  body.lobby #aaBar.aaRail:hover .aaRailLabel { opacity: 1; }
+}
+
+body.lobby #aaBar.aaRail > :is(a, button) {
+  box-sizing: border-box;
+  display: flex;
+  flex: 0 0 var(--aa-rail-row);
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  max-width: none;
+  padding: 0 max(6px, calc((var(--aa-rail-width) - 2.375rem) / 2));
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: .875rem;
+}
+
+body.lobby #aaBar.aaRail > :is(a, button):is(:hover, :focus-visible, [aria-current]) {
+  background: var(--aa-rail-highlight);
+}
+
+body.lobby #aaBar.aaRail > :is(a, button):focus-visible,
+#aaMobileToggle:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+body.lobby #aaBar.aaRail > #aaSuggest { display: none; }
+body.lobby #aaBar.aaRail > .aaRailProfile { margin-top: auto; }
+
+.aaRail svg {
+  width: 1.3rem;
+  height: 1.3rem;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.65;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+.aaRail > :is(a, button) > :is(svg, .aaRailAvatar) { flex: none; }
+
+.aaRailLabel {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: 0;
+  transition: opacity .15s ease;
+}
+.aaRail:is(:focus-within, :has(#aaRoleOptions:not([hidden]))) .aaRailLabel { opacity: 1; }
+
+.aaRailSep {
+  width: 1.75rem;
+  height: 1px;
+  flex: none;
+  margin: 2px 0 2px 7px;
+  background: var(--aa-rail-edge);
+}
+
+.aaRailAvatar {
+  display: grid;
+  place-items: center;
+  width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 50%;
+  color: #fff;
+  font: 600 .65rem Rubik,system-ui,sans-serif;
+  pointer-events: none;
+}
+
+.aaRailFeedback {
+  margin-left: auto;
+  padding: 2px 5px;
+  border: 1px solid var(--aa-rail-edge);
+  border-radius: 4px;
+  font-size: .75rem;
+  opacity: 0;
+  transition: opacity .22s ease;
+}
+.aaRailFeedback.show { opacity: 1; }
+
+#game .aaSaveQuestion { margin: 6px 10px; padding: 5px 8px; }
+#aaTop #aaQ, html.aaStudy body.lobby #game > :is(.lobbyBody, #aaTop) { display: none; }
+.aaStudyPage { display: none; }
+body.lobby .aaStudyPage { display: block; padding: 32px clamp(14px, 4vw, 46px); line-height: 1.55; }
+.aaStudyPage article { max-width: 700px; margin: 0 auto; }
+.aaStudyPage h1 { margin: 16px 0; font-size: clamp(1.6rem, 4vw, 2.4rem); }
+.aaStudyPage details { padding: 12px 0; border-top: 1px solid #8887; }
+.aaStudyPage summary { cursor: pointer; }
+.aaStudyPage :is(a, button) { color: inherit; }
+.aaStudyPage button[data-remove-saved] { padding: 5px 10px; border: 1px solid #8888; border-radius: 5px; background: transparent; cursor: pointer; }
+#aaModal.aaSuggestion .aaBox { max-width: 460px; border-radius: 10px; box-shadow: none; }
+#aaModal.aaSuggestion h2 { margin: 0 0 12px; font-size: 1.25rem; }
+#aaModal.aaSuggestion #aaSend { border-radius: 6px; }
+#aaShopBody [data-aaspin], #aaMobileToggle, #aaMobileOverlay { display: none; }
+#full { font-size: .78rem; }
+
+@media (max-width: 750px), (hover: none) and (max-width: 1100px) {
+  html.aaRailReady body.lobby { --aa-rail-width: 0px; padding-bottom: env(safe-area-inset-bottom); }
+  body.lobby #aaMobileToggle {
+    display: grid;
+    place-items: center;
+    position: fixed;
+    top: max(6px, env(safe-area-inset-top));
+    left: max(6px, env(safe-area-inset-left));
+    z-index: 92;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 9px;
+    background: #320d2d;
+    color: #fff;
+    cursor: pointer;
+  }
+  body.lobby #aaMobileToggle svg { width: 24px; height: 24px; }
+  html.light body.lobby #aaMobileToggle { background: #fff; color: #320d2d; }
+  html.aaRailReady body.lobby #game .headin {
+    padding-left: max(56px, calc(env(safe-area-inset-left) + 50px)) !important;
+  }
+  html.aaRailReady body.lobby :is([data-study-shell], .aaStudyPage) {
+    padding-top: calc(56px + env(safe-area-inset-top));
+  }
+  body.lobby #aaBar.aaRail {
+    z-index: 90;
+    width: min(18rem, 86vw);
+    padding-top: calc(56px + env(safe-area-inset-top));
+    padding-left: max(8px, env(safe-area-inset-left));
+    padding-right: 8px;
+    transform: translateX(-100%);
+    visibility: hidden;
+    transition: transform .24s ease, visibility 0s linear .24s;
+  }
+  body.lobby.aaMobileOpen #aaBar.aaRail {
+    transform: none;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+  body.lobby #aaBar.aaRail > :is(a, button) { padding-inline: 12px; }
+  body.lobby #aaBar.aaRail .aaRailLabel { opacity: 1; }
+  body.lobby #aaMobileOverlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    background: #100013a0;
+    pointer-events: none;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .24s ease, visibility 0s linear .24s;
+  }
+  body.lobby.aaMobileOpen #aaMobileOverlay {
+    pointer-events: auto;
+    opacity: 1;
+    visibility: visible;
+    transition-delay: 0s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body.lobby #aaBar.aaRail, body.lobby #aaMobileOverlay, .aaRailLabel, .aaRailFeedback { transition: none; }
+}
+
+@media print {
+  #aaMobileToggle, #aaMobileOverlay { display: none !important; }
+}
+
+body.lobby #aaBar.aaRail #aaRoleOptions:not([hidden]) {
+  display: grid;
+  gap: 3px;
+  flex: none;
+  margin: 0 4px 4px;
+}
+body.lobby #aaBar.aaRail #aaRoleOptions a {
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 44px;
+  max-width: none;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font-size: .875rem;
+}
+body.lobby #aaBar.aaRail #aaRoleOptions a:is(:hover, :focus-visible, [aria-current]) {
+  background: var(--aa-rail-highlight);
+}
+body.lobby #aaBar.aaRail #aaRoleOptions a:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: -3px;
+}
+
+html.aaRailReady body.lobby #game > #aaTop {
+  width: min(calc(100% - var(--aa-rail-width)), 1100px);
+  margin-inline: auto;
+  left: calc(var(--aa-rail-width) / 2);
+}

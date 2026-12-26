@@ -24,7 +24,7 @@
     [[0, 3], [0, 9], [13, 5], [7, 11]].forEach(function (x) { wrong[x[0] + ':' + x[1]] = { c: x[0], q: x[1], w: 1, r: 0, t: now, v: 1 }; });
     put('mistakes/student', wrong);
     put('wallet/student', { spent: 0, inv: { hint: 2, fifty: 1 }, on: {}, bank: [], boosted: [], frozen: [] });
-    put('settings', { leaderboard: true, announcement: { text: 'This is a demo message. Switch to Admin to change it.' } });
+    put('settings', { leaderboard: true, announcement: { text: 'You’re viewing a sample class.' } });
     put('assignments', [{ ch: 1, chapter: chapters[1][1], subject: 'Physics', test: 5, created: now, for: 'students', due: '' }]);
     put('reports', [{ rid: 'demo-report', time: now, user: 'demo1', kind: 'suggestion', reason: '', note: 'Please add more Maths tests.', ctx: {}, fixed: false }]);
     put('ready', 1);
@@ -35,18 +35,18 @@
   try { if (!localStorage.getItem(DATA + 'ready')) { clear(); seed(); } } catch (e) {}
 
   var CSS = '#aaDemo{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));z-index:70;font:15px/1.4 Rubik,system-ui,sans-serif;color:#fff}' +
-    'html:has(body.playing) #aaDemo,html:has(#layer:not([hidden]):not(:empty)) #aaDemo{display:none}body:not(.playing){padding-bottom:calc(76px + env(safe-area-inset-bottom))!important}#aaDemo *{box-sizing:border-box}' +
+    'body:not(.lobby) #aaDemo,body:has(#layer > .modal) #aaDemo,body.aaMobileOpen #aaDemo{display:none}body.lobby #game:has(~ #aaDemo){padding-bottom:calc(64px + env(safe-area-inset-bottom))}#aaDemo *{box-sizing:border-box}' +
     '#aaDemo button{font:inherit;min-height:44px;cursor:pointer;border-radius:10px;border:1px solid #ffffff40;background:#ffffff14;color:#fff;padding:8px 12px}#aaDemo button:hover{background:#ffffff26}' +
     '#aaDemo button:focus-visible,#aaDemo input:focus-visible{outline:2px solid #fff;outline-offset:2px}' +
-    '#aaDemo .y,#aaDemo [aria-pressed=true]{background:#ffd25c;color:#122131;border-color:#ffd25c;font-weight:700}#aaDemo .y:hover{background:#ffdd80}' +
+    '#aaDemo .y,#aaDemo [aria-pressed=true]{background:#ffd25c;color:#320d2d;border-color:#ffd25c;font-weight:700}#aaDemo .y:hover{background:#ffdd80}' +
     '#aaDemoOpen{display:block;margin-left:auto;box-shadow:0 6px 24px #0006}' +
-    '#aaDemoPanel{width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;margin-bottom:10px;padding:16px;border-radius:16px;background:#192939;border:1px solid #ffffff33;box-shadow:0 18px 50px #0008}#aaDemoPanel[hidden]{display:none}' +
-    '#aaDemo h2{font-size:1.1rem;margin:0 0 2px;color:#fff}#aaDemo p{margin:0 0 10px;color:#d0dbe6;font-size:.9rem}#aaDemo label,#aaDemo .lab{display:block;margin:12px 0 5px;font-weight:600;font-size:.9rem;color:#fff}' +
-    '#aaDemo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#aaDemo .line{display:flex;gap:8px}#aaDemo input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff55;background:#081522;color:#fff}';
+    '#aaDemoPanel{width:min(340px,calc(100vw - 28px));max-height:calc(100dvh - 90px);overflow:auto;margin-bottom:10px;padding:16px;border-radius:16px;background:#3f1336;border:1px solid #ffffff33;box-shadow:0 18px 50px #0008}#aaDemoPanel[hidden]{display:none}' +
+    '#aaDemo h2{font-size:1.1rem;margin:0 0 2px;color:#fff}#aaDemo p{margin:0 0 10px;color:#f1dbe7;font-size:.9rem}#aaDemo label,#aaDemo .lab{display:block;margin:12px 0 5px;font-weight:600;font-size:.9rem;color:#fff}' +
+    '#aaDemo .two{display:grid;grid-template-columns:1fr 1fr;gap:8px}#aaDemo .line{display:flex;gap:8px}#aaDemo input{flex:1;min-width:0;min-height:44px;font:inherit;font-size:16px;padding:8px 10px;border-radius:10px;border:1px solid #ffffff55;background:#23051d;color:#fff}';
 
   function ui() {
-    var D = window.AbhyaasLocal && window.AbhyaasLocal.demo; if (!D) return;
-    var names = { student: 'Student', teacher: 'Teacher', class: 'Class Quiz', admin: 'Admin' };
+    var D = window.AbhyaasLocal && window.AbhyaasLocal.demo; if (!D || !document.querySelector('#game .setup')) return;
+    var names = { student: 'Student', teacher: 'Teacher', class: 'Class Quiz' };
     var box = document.createElement('div'); box.id = 'aaDemo';
     box.innerHTML = '<style>' + CSS + '</style><section id="aaDemoPanel" aria-label="Demo options" hidden><h2>Demo mode</h2><p>Try anything. It stays in this browser and does not affect the real class.</p>' +
       '<div class="lab">See the site as</div><div class="two">' + Object.keys(names).map(function (r) { return '<button type="button" data-role="' + r + '" aria-pressed="' + (r === D.role) + '">' + names[r] + '</button>'; }).join('') + '</div>' +
@@ -55,10 +55,10 @@
       '<div class="lab">More</div><div class="two"><button type="button" data-do="powers">Get all power-ups</button><button type="button" data-do="reset">Reset demo</button></div>' +
       '<div class="two" style="margin-top:8px"><button type="button" data-do="exit">Log in or sign up</button><button type="button" data-do="close">Close</button></div></section>' +
       '<button type="button" id="aaDemoOpen" class="y" aria-expanded="false" aria-controls="aaDemoPanel">Demo: ' + names[D.role] + ' · Change</button>';
-    document.documentElement.appendChild(box);   // outside body, because app.html redraws the body
+    document.body.appendChild(box);
     var panel = box.querySelector('#aaDemoPanel'), open = box.querySelector('#aaDemoOpen');
     function show(on) { panel.hidden = !on; open.setAttribute('aria-expanded', on); if (on) D.coins().then(function (n) { box.querySelector('#aaDemoCoins').value = n; }); }
-    function home(role) { location.href = role === 'admin' ? '/app.html?p=/__admin' : '/'; }
+    function home(role) { location.href = role === 'class' ? '/?mode=class' : '/?mode=default'; }
     box.querySelector('#aaDemoName').value = D.name;
     open.onclick = function () { show(panel.hidden); };
     box.addEventListener('keydown', function (e) { e.stopPropagation(); if (e.key === 'Escape') { show(false); open.focus(); } });
@@ -71,11 +71,20 @@
     });
     box.addEventListener('click', function (e) {
       var b = e.target.closest('button'); if (!b) return;
-      if (b.dataset.role) { sessionStorage.setItem('abhyaas.demo.role', b.dataset.role); sessionStorage.removeItem('abhyaas.classMode.demo'); home(b.dataset.role); }
+      if (b.dataset.role) {
+        sessionStorage.setItem('abhyaas.demo.role', b.dataset.role === 'teacher' ? 'teacher' : 'student');
+        home(b.dataset.role);
+      }
       if (b.dataset.do === 'close') { show(false); open.focus(); }
       if (b.dataset.do === 'powers') D.fillPowers().then(function () { b.textContent = 'Added'; setTimeout(function () { location.reload(); }, 500); });
       if (b.dataset.do === 'reset') { clear(); sessionStorage.removeItem('abhyaas.demo.role'); sessionStorage.removeItem('abhyaas.classMode.demo'); home('student'); }
-      if (b.dataset.do === 'exit') { window.AbhyaasPages.signOut(); }
+      if (b.dataset.do === 'exit') {
+        var signOut = document.createElement('form');
+        signOut.method = 'post';
+        signOut.action = '/auth/logout';
+        document.body.appendChild(signOut);
+        signOut.requestSubmit();
+      }
     });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ui); else ui();

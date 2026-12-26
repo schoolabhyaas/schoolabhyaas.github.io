@@ -10,17 +10,21 @@
   const net = window.fetch.bind(window);
   const read = (store, key) => { try { return JSON.parse(store.getItem(key)); } catch { return null; } };
   const keep = value => value ? localStorage.setItem(ACCOUNT, JSON.stringify(value)) : localStorage.removeItem(ACCOUNT);
-  const isCode = code => /^\d{6}$/.test(code || '');
+  const isCode = code => /^(?:[23456789A-HJ-NP-Z]{4}|[0-9]{6})$/i.test(code || '');
   const home = code => isCode(code) ? '/live.html?code=' + code : '/';
 
   // ---------- who is using this page ----------
   const g = read(sessionStorage, GUEST);
   const guest = g && g.role === 'guest' && g.expires > Date.now() ? g : null;
-  const demoRole = sessionStorage.getItem('abhyaas.demo.role') || 'student';
-  window.AbhyaasAdminActive = !!guest?.demo && demoRole === 'admin';
-  window.AbhyaasAccount = guest?.demo ? { id: 'demo', role: demoRole, demo: true } : guest ? { role: 'student', guest: true } : null;
+  window.AbhyaasAccount = guest ? { role: 'student', guest: true, demo: !!guest.demo } : null;
   let account = guest ? null : read(localStorage, ACCOUNT);
   if (account?.type === 'school' && account.expires < Date.now()) { keep(null); account = null; }
+
+  const viewKey = 'abhyaas.cloud.view.' + account?.id;
+  const requestedView = new URLSearchParams(location.search).get('mode');
+  if (account && ['class', 'student'].includes(requestedView)) sessionStorage.setItem(viewKey, requestedView);
+  if (requestedView === 'default') sessionStorage.removeItem(viewKey);
+  const view = location.pathname === '/live.html' ? '' : sessionStorage.getItem(viewKey);
 
   // ---------- Supabase sign-in (Google, Yahoo, email) ----------
   async function auth(path, body) {
@@ -52,9 +56,10 @@
     const verifier = hex(crypto.getRandomValues(new Uint8Array(32)));
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-    localStorage.setItem(PENDING, JSON.stringify({ verifier, code: isCode(code) ? code : '' }));
+    localStorage.setItem(PENDING, JSON.stringify({ verifier, provider: name, code: isCode(code) ? code : '' }));
     const query = new URLSearchParams({ provider: name, redirect_to: location.origin + '/login/',
       code_challenge: challenge, code_challenge_method: 's256' });
+    if (name === 'google') query.set('scopes', 'openid email profile');
     if (name === 'custom:yahoo') query.set('scopes', 'openid email');
     if (name === 'azure') query.set('scopes', 'email');
     location.assign(AUTH + '/authorize?' + query);
@@ -70,7 +75,17 @@
     if (access) saveLogin({ access_token: access, refresh_token: hash.get('refresh_token'), expires_in: +hash.get('expires_in') });
     else {
       if (!pending?.verifier) throw new Error('Start sign-in again in this browser.');
-      saveLogin(await auth('/token?grant_type=pkce', { auth_code: code, code_verifier: pending.verifier }));
+      const result = await auth('/token?grant_type=pkce', { auth_code: code, code_verifier: pending.verifier });
+      saveLogin(result);
+      if (pending.provider === 'google' && result.provider_token) {
+        const response = await net(API + '/__api/google-admin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-aa-token': account.token },
+          body: JSON.stringify({ googleToken: result.provider_token })
+        }).catch(() => null);
+        const admin = response?.ok && response.headers.get('x-aa-token');
+        if (admin && admin.startsWith('admin.')) saveSchoolSession(admin);
+      }
     }
     localStorage.removeItem(PENDING);
     await enter(pending?.code);
@@ -83,9 +98,9 @@
     sessionStorage.setItem('aa.justSignedIn', Date.now());
     location.replace(home(code));
   }
-  async function email(mode, address, password, code) {
+  async function email(mode, address, password, code, displayName) {
     if (mode === 'signup') {
-      const data = await auth('/signup?redirect_to=' + encodeURIComponent(location.origin + '/login/'), { email: address, password });
+      const data = await auth('/signup?redirect_to=' + encodeURIComponent(location.origin + '/login/'), { email: address, password, data: { full_name: displayName?.trim() || '' } });
       if (!data.access_token) return 'confirm';
       saveLogin(data);
     } else saveLogin(await auth('/token?grant_type=password', { email: address, password }));
@@ -96,10 +111,15 @@
     const response = await net(API + '/__login', { method: 'POST', body: form });
     const value = response.headers.get('x-aa-token');
     if (!response.ok || !value || value === 'clear') throw new Error(response.status === 403 ? 'This account is blocked. Please ask the admin.' : response.status === 401 ? 'That username or password is not right. Please try again.' : 'Could not reach the server. Please try again.');
-    account = { type: 'school', id: value.split('.')[0], token: value, expires: +value.split('.')[1] };
-    keep(account); clearGuest();
+    saveSchoolSession(value);
+    clearGuest();
     sessionStorage.setItem('aa.justSignedIn', Date.now());
     location.replace(home(code));
+  }
+  function saveSchoolSession(value) {
+    const [id, expires] = value.split('.');
+    account = { type: 'school', id, token: value, expires: Number(expires) };
+    keep(account);
   }
   function clearGuest() { for (const key of [GUEST, 'abhyaas.demo.role', 'abhyaas.classMode.demo']) sessionStorage.removeItem(key); }
   function openGuest(code) {
@@ -117,7 +137,12 @@
   async function route(path, options = {}) {
     const headers = new Headers(options.headers), value = await token();
     if (value) headers.set('x-aa-token', value);
-    const response = await net(API + path, { method: options.method || 'GET', body: options.body, headers });
+    const target = new URL(API + path);
+    const routePath = path.split('?')[0];
+    if (view && ['/__extras','/__api/me','/__api/home','/__api/classrun','/__api/classruns'].includes(routePath)) {
+      target.searchParams.set('quizView', view);
+    }
+    const response = await net(target, { method: options.method || 'GET', body: options.body, headers });
     const lost = account && (response.status === 401 || response.headers.get('x-aa-token') === 'clear');
     // Signed out or blocked: go to the login page, but never in the middle of a test (its score is sent again after signing in).
     if (lost || (!value && !guest && response.status === 401)) {
@@ -136,6 +161,6 @@
     if (event.target.closest?.('a[href="/__logout"]')) { event.preventDefault(); event.stopImmediatePropagation(); signOut(); }
   }, true);
 
-  window.AbhyaasPages = { provider, finish, email, school, guest: openGuest, signOut, providers, livePub, guestLive, signedIn: () => !!account };
+  window.AbhyaasPages = { isCode, provider, finish, email, school, guest: openGuest, signOut, providers, livePub, guestLive, signedIn: () => !!account };
   if (account) window.AbhyaasLocal = { id: account.id, route, livePub, cloud: true };
 })();

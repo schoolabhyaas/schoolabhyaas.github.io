@@ -1,50 +1,38 @@
-/* Mobile layout and navigation. Desktop quiz layout remains unchanged. */
-#adminDialog{width:min(420px,calc(100% - 28px));max-width:420px;border:1px solid #ffffff40;border-radius:20px;background:#192939;color:#fff;padding:24px;box-sizing:border-box}
-#adminDialog::backdrop{background:#050c13bb;backdrop-filter:blur(5px)}
+/* Shared layouts across phones, tablets and presentation screens. */
+#adminDialog{width:min(420px,calc(100% - 28px));max-width:420px;border:1px solid #ffffff40;border-radius:20px;background:#3a1434;color:#fff;padding:24px;box-sizing:border-box}
+#adminDialog::backdrop{background:#140310bb;backdrop-filter:blur(5px)}
 #adminDialog h2{margin:0 0 18px;font-size:1.4rem}
 #adminDialog label{display:block;margin-bottom:8px}
-#adminDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ffffff55;border-radius:10px;background:#081522;color:#fff;font:inherit;padding:12px}
+#adminDialog input{display:block;width:100%;box-sizing:border-box;border:1px solid #ffffff55;border-radius:10px;background:#23051d;color:#fff;font:inherit;padding:12px}
 #adminDialog #adminError{color:#ffb1b9;min-height:1.2em;font-size:.9rem;margin:10px 0}
 .adminActions{display:flex;justify-content:flex-end;gap:10px;flex-wrap:wrap}
 #adminDialog .adminActions button{width:auto;height:auto;min-height:44px;border:1px solid #ffffff40;background:transparent;color:#fff;font:inherit;padding:10px 16px;border-radius:10px;cursor:pointer}
-#adminDialog #unlockAdmin{background:#ffd25c;color:#122131;font-weight:650}
+#adminDialog #unlockAdmin{background:#ffd25c;color:#320d2d;font-weight:650}
 #adminDialog button:disabled{opacity:.6}
-#aaMobileToggle,#aaMobileOverlay{display:none}
 @media(max-width:750px){
  html,body{min-width:0!important}
  body{overflow-wrap:anywhere}
  img,svg,video{max-width:100%}
  input,select,textarea{max-width:100%;font-size:16px!important}
  button,a,select{touch-action:manipulation}
- html.aaRailReady body.lobby{--aa-rail-width:0px!important;padding-bottom:env(safe-area-inset-bottom)!important}
- html.aaRailReady body.lobby #game > :is(main,header),html.aaRailReady body.lobby .aaStudyPage{margin-left:0!important;max-width:100%}
- body.lobby #aaMobileToggle{display:inline-grid;place-items:center;flex:none;width:44px;height:44px;border:0;background:transparent;color:inherit;cursor:pointer;padding:10px;margin-right:6px}
- #aaMobileToggle svg{width:24px;height:24px}
- body.lobby #aaBar.aaRail{display:none!important}
- body.lobby.aaMobileOpen #aaBar.aaRail{display:flex!important;top:0;bottom:0;width:min(290px,86vw)!important;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;align-items:stretch;z-index:90;padding:12px!important;gap:4px!important;transition:none}
- body.lobby.aaMobileOpen #aaMobileOverlay{display:block;position:fixed;inset:0;z-index:80;background:#040a10a0;border:0;padding:0}
- body.lobby #aaBar.aaRail > :is(a,button){min-height:44px!important;flex-shrink:0!important;width:100%!important;padding:8px 12px!important}
- body.lobby #aaBar.aaRail .aaRailLabel{opacity:1!important}
- body.lobby #aaBar.aaRail .aaRailPanel:not([hidden]){position:static!important;transform:none!important;width:100%!important;max-width:100%!important;max-height:none!important;flex:none}
- .aaRailFeedback{display:none!important}
  #game .headin{height:auto!important;min-height:56px;flex-wrap:wrap;gap:4px;padding:6px 10px!important}
  #game header{height:auto!important;min-height:56px}
  #game .tools{flex-wrap:wrap;flex-shrink:1;gap:4px;max-width:100%}
  #game header .tools .tool:not([hidden]){height:44px;min-width:38px;white-space:normal!important;margin:0!important;padding:6px 8px!important;font-size:.8rem}
- #game .brand{font-size:1.12rem!important;flex-shrink:0}
+ #game .brand{min-width:0;font-size:1.12rem;overflow-wrap:anywhere}
  #game .lobbyBody{display:block;min-height:0;padding:20px 0 28px}
  #game .setup{width:calc(100% - 28px);max-width:610px}
  #game .subjectPicker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;width:100%}
  #game .subjectPicker .subjectTab{min-height:44px;font-size:1rem}
  #game .chapters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:0}
- #game .chapter{width:100%!important;min-width:0;min-height:155px;margin:0!important}
+ #game .chapter{width:100%;min-width:0;min-height:155px;margin:0}
  #game .chapterTitle{overflow-wrap:anywhere;white-space:normal}
  #game .choices{display:flex;flex-wrap:wrap;gap:12px}
  #game .choices>*{max-width:100%;min-width:0}
  #game .choices .modeBlock,#game .choices .sizeBlock,#game .choices .startBlock{width:100%!important;margin:0}
  #game .mode,#game .start{min-height:48px;white-space:normal}
  #game .arena{height:auto!important;min-height:0!important;padding:0 12px 20px;gap:10px}
- #game .gameInfo,#game .gameFoot{height:auto!important;min-height:48px;flex-wrap:wrap;gap:6px}
+ #game .gameInfo,#game .gameFoot{min-height:48px}
  #game .gameInfo .counter{position:static!important;transform:none!important;margin:0}
  #game .gameInfo .turnInfo{max-width:none}
  #game .question{flex:none!important;min-height:140px;overflow:visible;margin:0;padding:18px 12px;display:flex;flex-direction:column;gap:12px}
@@ -52,12 +40,12 @@
  #game .question h1,#game .question h1.longQ,#game .hasPic h1{width:100%;max-width:100%;font-size:clamp(1.14rem,4.5vw,1.5rem);line-height:1.4;letter-spacing:0}
  #game .diagram{height:auto!important;width:100%!important;max-width:100%;min-height:100px;flex:none;margin:0;display:flex;justify-content:center;align-items:center;position:relative}
  #game .diagram :is(svg,img){max-width:100%;max-height:210px;object-fit:contain}
- #game .answers{display:grid;grid-template-columns:1fr;gap:10px;flex:none!important;min-height:0!important}
+ #game .answers{flex:none;gap:10px}
  #game .answer{width:100%!important;min-height:62px!important;height:auto!important;padding:15px 15px 15px 49px!important;display:flex;align-items:center;justify-content:flex-start;text-align:left;font-size:1.02rem!important;line-height:1.35;overflow-wrap:anywhere}
  #game .answer .letter{top:50%;transform:translateY(-50%);left:12px}
  #game .answerText{width:100%;max-width:100%;padding:0!important;white-space:normal}
- #game .feedback{flex:none;min-height:0;gap:10px}
- #game .explain{max-width:100%;overflow-wrap:anywhere}
+ #game .feedback{flex-direction:column;align-items:stretch;min-height:0;gap:10px}
+ #game .explain{max-width:100%;padding-right:0;overflow-wrap:anywhere}
  #game .next{min-height:48px;width:100%}
  #game .liveScores{max-width:100%;overflow:auto}
  #game .page{padding:16px 12px 28px}
@@ -96,22 +84,145 @@
  #game .chapter{min-height:145px}
  #game .gameInfo .badgeBtn{padding:0 7px}
 }
-@media(max-width:750px){
- body.lobby #aaMobileToggle{position:fixed;top:6px;left:6px;z-index:92;border-radius:9px;background:#122131;color:#fff}
- html.light body.lobby #aaMobileToggle{background:#fff;color:#122131}
- body.lobby.aaMobileOpen #aaMobileToggle{left:min(240px,calc(86vw - 50px))}
- body.lobby.aaMobileOpen #aaBar.aaRail{padding-top:56px!important}
- body.lobby #game .headin{padding-left:56px!important}
- html.aaStudy body.lobby .aaStudyPage{padding-top:60px!important}
+
+/* Keep quiz contents in flow so longer questions and explanations can grow. */
+#game .arena {
+  height: auto;
+  min-height: calc(100vh - 66px);
+  min-height: calc(100svh - 66px);
 }
-/* Keep the home page banners clear of the sidebar, centred in the space beside it. */
-@media(min-width:751px){
- html.aaRailReady body.lobby #aaTop{box-sizing:border-box;width:auto!important;max-width:1100px;margin-left:max(calc(var(--aa-rail-width) + 16px),calc(50vw + var(--aa-rail-width) / 2 - 550px))!important;margin-right:16px!important}
+#game .gameInfo, #game .gameFoot {
+  height: auto;
+  min-height: 3.25rem;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding-block: 6px;
 }
-/* Power-up shop: always fits the screen, with its close button in view. */
-.aaBox{max-height:calc(100dvh - 36px);overflow-y:auto;box-sizing:border-box}
-#aaShop .aaBox>div:last-child{position:sticky;bottom:-22px;background:#192939;padding:10px 0 14px}
-/* While a popup is open, nothing floats over it. */
-body:has(#layer:not([hidden]):not(:empty)) :is(#aaMobileToggle,#aaHello){display:none!important}
-/* On phones the greeting sits at the bottom, clear of the heading. */
-@media(max-width:750px){#aaHello{top:auto!important;bottom:calc(16px + env(safe-area-inset-bottom))}}
+#game .gameInfo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+#game .gameInfo .counter {
+  position: static;
+  transform: none;
+  justify-self: center;
+}
+#game .gameInfo .turnInfo, #game .scoreInfo { min-width: 0; }
+#game .turnInfo strong { min-width: 0; overflow-wrap: anywhere; }
+#game .scoreInfo { justify-content: flex-end; flex-wrap: wrap; gap: 4px; }
+#game .scoreInfo .badgeBtn { margin: 0; }
+#game .gameFoot .keyhint { position: static; transform: none; }
+#game .liveScores { min-width: 0; max-width: 100%; flex-wrap: wrap; gap: 4px; }
+#game .liveScores span { margin: 0; }
+#game .question {
+  flex: 1.05 0 auto;
+  overflow: visible;
+  overflow-wrap: anywhere;
+}
+#game .diagram {
+  height: clamp(100px, 24vh, 300px);
+  height: clamp(100px, 24svh, 300px);
+}
+#game .diagram > svg { display: block; }
+#game .answers {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  align-content: stretch;
+  flex: 1 0 auto;
+  gap: clamp(8px, 1.15vw, 22px);
+}
+#game .answer {
+  width: auto;
+  height: auto;
+  min-width: 0;
+  min-height: clamp(6.5rem, 19vh, 13rem);
+  overflow-wrap: anywhere;
+}
+#game .answerText { min-width: 0; }
+#game .feedback { gap: 12px; }
+#game .explain { min-width: 0; }
+#game .subjectPicker button.subjectTab { min-width: 0; }
+#game .subjectChapters .chapterTitle { overflow-wrap: anywhere; }
+#game .choices > :is(.sizeBlock, .modeBlock) { min-width: 0; }
+
+@media (min-width: 851px) and (max-height: 815px) {
+  #game .arena {
+    min-height: calc(100vh - 58px);
+    min-height: calc(100svh - 58px);
+  }
+}
+@media (min-width: 851px) and (max-height: 685px) {
+  #game .arena {
+    min-height: calc(100vh - 52px);
+    min-height: calc(100svh - 52px);
+  }
+  #game .diagram { height: clamp(90px, 20vh, 140px); }
+}
+@media (min-width: 751px) and (max-width: 850px) {
+  #game .arena {
+    min-height: calc(100vh - 56px);
+    min-height: calc(100svh - 56px);
+  }
+}
+@media (max-width: 1000px) {
+  #game .answers { grid-template-columns: repeat(2, minmax(0, 1fr)); min-height: 0; }
+  #game .answer { min-height: 6.5rem; }
+  #game .feedback { flex-wrap: wrap; }
+  #game .explain { flex: 1 1 20rem; padding-right: 0; }
+}
+@media (min-width: 751px) and (max-width: 960px) {
+  #game .setup { width: calc(100% - 32px); }
+  #game .subjectPicker button.subjectTab { padding-inline: 12px; }
+  #game .choices { flex-wrap: wrap; gap: 12px; }
+  #game .sizeBlock { width: auto; flex: 1 1 16rem; }
+  #game .modeBlock { flex: 1 1 20rem; }
+  #game .start { width: 100%; }
+  #game .course0 .subjectChapters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 750px) {
+  #game .arena { min-height: 0; }
+  #game .question { min-height: 0; }
+  #game .answers { flex: none; }
+  #game .explain { flex: none; }
+  #game .gameInfo { display: flex; justify-content: space-between; }
+  #game .gameInfo .counter { margin-left: auto; }
+  #game .gameInfo .turnInfo { flex: 1 1 min(10rem, 100%); }
+  #game .scoreInfo .badgeBtn { min-height: 44px; }
+  #game .answer .verdict { top: 50%; transform: translateY(-50%); }
+  #game .answer:has(.verdict) { padding-right: 40px !important; }
+}
+@media (max-width: 590px) {
+  #game .answers { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 360px) {
+  #game .subjectChapters .chapter { padding-inline: 7px; }
+  #game .subjectPicker button.subjectTab { font-size: .95rem; }
+}
+@media (min-width: 1600px) and (min-height: 840px) {
+  #game .gameInfo, #game .gameFoot { min-height: clamp(4rem, 7vh, 6rem); }
+  #game .explain p { font-size: clamp(1.1rem, 1.15vw, 1.75rem); }
+  #game .next { min-height: clamp(3rem, 6vh, 4.5rem); }
+}
+
+body:has(#layer > .modal) :is(#aaMobileToggle, #aaHello) { visibility: hidden; }
+
+#aaModal .aaBox, #aaShop .aaBox {
+  box-sizing: border-box;
+  max-height: calc(100vh - 36px);
+  max-height: calc(100dvh - 36px);
+  overflow-y: auto;
+}
+#aaShop .aaBox > div:last-child {
+  position: sticky;
+  bottom: -22px;
+  padding: 10px 0 14px;
+  background: #3a1434;
+}
+html.light #aaShop .aaBox > div:last-child { background: #fff; }
+
+@media (max-width: 750px) {
+  #aaHello[role="status"] {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom));
+  }
+}

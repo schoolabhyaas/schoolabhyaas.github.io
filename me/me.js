@@ -4,7 +4,7 @@
   var app = document.getElementById('app');
   var S = null, MIS = null, BANK = null, HOME = null, BOARD = null, QSTATS = {};
   var tab = 'progress', P = null, pre = null, pdiff = 'Mixed', pcount = 10;
-  var COLORS = { correct: '#1fb57f', wrong: '#e5485f', skipped: '#7c8289', timeout: '#f5b83d' };
+  var COLORS = { correct: '#1fb57f', wrong: '#e5485f', skipped: '#8b7a88', timeout: '#f5b83d' };
   var SUBJECT_COLORS = ['#60a5fa', '#a78bfa', '#4ade80', '#ffd25c', '#f472b6'];
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -312,11 +312,11 @@
   var btab = 'week';
   function renderBoard() {
     if (!BOARD) {
-      app.innerHTML = '<h1>Class leaderboard</h1><div class="panel"><p class="muted">Loading…</p></div>';
-      api('/__api/leaderboard').then(function (d) { BOARD = d; if (tab === 'board') renderBoard(); }).catch(function () { app.innerHTML = '<h1>Class leaderboard</h1><div class="panel"><p>Could not load the leaderboard.</p></div>'; });
+      app.innerHTML = '<h1>Browser leaderboard</h1><div class="panel"><p class="muted">Loading…</p></div>';
+      api('/__api/leaderboard').then(function (d) { BOARD = d; if (tab === 'board') renderBoard(); }).catch(function () { app.innerHTML = '<h1>Browser leaderboard</h1><div class="panel"><p>Could not load the leaderboard.</p></div>'; });
       return;
     }
-    var d = BOARD, h = '<h1>Class leaderboard</h1>';
+    var d = BOARD, h = '<h1>Browser leaderboard</h1>';
     if (!d.enabled && !d.week) { app.innerHTML = h + '<div class="panel"><p>The leaderboard is turned off.</p></div>'; return; }
     var B = btab === 'all' ? d.all : d.week;
     h += '<div class="seg" style="max-width:320px;margin:0 0 14px"><button type="button" data-btab="week" class="' + (btab === 'week' ? 'on' : '') + '">This week</button><button type="button" data-btab="all" class="' + (btab === 'all' ? 'on' : '') + '">All time</button></div>';

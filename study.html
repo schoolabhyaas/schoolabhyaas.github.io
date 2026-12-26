@@ -5,17 +5,17 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <title>Study · Abhyaas</title>
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=blue1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg?v=stacked-cards">
 <script>
 try {
   if (localStorage.getItem('quizvolt6.v1.theme') === '"light"') document.documentElement.classList.add('light');
 } catch (error) {}
 </script>
 <style>
-:root{font:16px/1.55 system-ui,sans-serif;color:#fff;background:#102236}
-:root.light{color:#0f1c2a;background:#eff2f6}
-body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% -20%,#1e4672 0%,#15314f 45%,#0b1929 95%) fixed}
-:root.light body{background:radial-gradient(ellipse at 45% -20%,#e6f1fc 0%,#eef2f7 50%,#eaeef2 95%) fixed}
+:root{font:16px/1.55 system-ui,sans-serif;color:#fff;background:#370b25}
+:root.light{color:#2b0b22;background:#f7eef4}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% -20%,#751244 0%,#510d32 45%,#2a071c 95%) fixed}
+:root.light body{background:radial-gradient(ellipse at 45% -20%,#ffe3f1 0%,#f8edf4 50%,#f3e9f0 95%) fixed}
 [data-study-shell]{margin-left:var(--aa-rail-width,0px);padding:clamp(14px,2vw,24px) clamp(14px,2.5vw,32px)}
 [data-study-shell] article{max-width:720px;margin:0}
 [data-study-shell] h1{font-size:clamp(1.85rem,4vw,2.5rem);margin:16px 0}
@@ -31,10 +31,14 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% -20%,#1
 [data-study-shell] [role=status]:empty{display:none}
 #game > :is(.lobbyBody,#aaTop){display:none}
 </style>
-<script src="/cloud.js?v=ms1"></script><script src="/anim.js?v=2"></script><script src="/demo.js?v=intro1"></script><script src="local.js?v=blue1"></script>
-<script src="aa.js?v=blue1" data-mode="quiz"></script>
-<link rel="stylesheet" href="/mobile.css?v=fix1"></head>
-<body class="lobby">
+<script src="/cloud.js?v=unified"></script><script src="/demo.js"></script><script src="local.js"></script>
+<script src="aa.js?v=responsive" data-mode="quiz"></script>
+<link rel="stylesheet" href="/mobile.css?v=3">
+<link rel="stylesheet" href="/sidebar.css"><script src="/anim.js" defer></script>
+<link rel="stylesheet" href="/anim.css">
+<link rel="stylesheet" href="/page-background.css?v=science">
+</head>
+<body class="lobby science-reading">
 <div id="game"><main class="lobbyBody" hidden></main></div>
 <main data-study-shell>
 <article>
@@ -51,12 +55,11 @@ body{margin:0;min-height:100vh;background:radial-gradient(ellipse at 45% -20%,#1
 </section>
 <section data-study-view="help" hidden>
 <h1>Help</h1>
+<p><a href="/?intro=1">Show the introduction again</a></p>
 <h2>Start a quiz</h2>
 <p>Pick a subject and chapter, then choose a test. In Class Quiz, Team-wise alternates between teams and Roll No. wise gives each roll number a turn.</p>
 <h2>Review your work</h2>
 <p>Open My progress to see your scores, or save a question after answering it and revisit it in Saved Questions.</p>
-<h2>Look around again</h2>
-<p><a href="/?intro=1">Show the introduction again</a></p>
 </section>
 </article>
 </main>

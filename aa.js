@@ -172,7 +172,7 @@
     else backToPrevious();
   }
 
-  function siteIconUrl() { return BASE + 'favicon.svg?v=blue1'; }
+  function siteIconUrl() { return BASE + 'favicon.svg?v=stacked-cards'; }
 
   function setSiteIcon() {
     document.head.querySelectorAll('link[rel="icon"]').forEach(function (icon) { icon.remove(); });
@@ -298,11 +298,11 @@
     if (path) history.replaceState(null, '', BASE + 'app.html?p=' + encodeURIComponent(path) + (location.hash || ''));
     if (location.hash) { var el = document.getElementById(location.hash.slice(1)); if (el) el.scrollIntoView(); } else window.scrollTo(0, 0);
   }
-  function answer(r,path) { var to=r.headers.get('x-aa-redirect'); if(to){go(to);return;} if(!r.ok&&r.status!==400)throw new Error('server'); return r.text().then(function(t){render(t,path);}); }
+  function answer(r,path) { return r.text().then(function(t){render(t,path);}); }
   function loadApp(){
     var p=new URLSearchParams(location.search).get('p') || '/__account';
-    if(p!=='/__account' && !/^\/__admin(\/student\?id=[a-z0-9._-]+)?$/.test(p))p='/__account';
-    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not load this page. Check the internet and refresh.</p>'; });
+    if(p!=='/__admin' && p!=='/__account')p='/__account';
+    fetch(p).then(function (r) { return answer(r, p); }).catch(function () { document.body.innerHTML = '<p style="font:16px system-ui;padding:30px;color:#fff">Could not load local data. Check your browser storage settings.</p>'; });
   }
   if (MODE === 'app') {
     document.addEventListener('submit', function (e) {
@@ -313,7 +313,7 @@
       if ((f.method || 'get').toLowerCase() === 'get') { go(action + '?' + new URLSearchParams(new FormData(f)).toString()); return; }
       var b = f.querySelectorAll('button[type=submit],button:not([type])'); b.forEach(function (x) { x.disabled = true; });
       fetch(action, { method: 'POST', body: new FormData(f) }).then(function (r) { return answer(r, action); })
-        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not save. Check the internet and try again.'); });
+        .catch(function () { b.forEach(function (x) { x.disabled = false; }); alert('Could not save in this browser.'); });
     });
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadApp); else loadApp();
     return;
@@ -431,46 +431,7 @@
     });
   }
 
-  function addShortcutPanels(bar) {
-    var active = null;
-    function closePanel(restoreFocus) {
-      if (!active) return;
-      active.panel.hidden = true;
-      active.button.setAttribute('aria-expanded', 'false');
-      if (restoreFocus) active.button.focus();
-      active = null;
-    }
-    function addPanel(id, label, glyph, html) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.setAttribute('aria-label', label);
-      button.setAttribute('aria-expanded', 'false');
-      button.setAttribute('aria-controls', id);
-      button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + glyph + '</svg><span class="aaRailLabel">' + label + '</span>';
-      var panel = document.createElement('section');
-      panel.id = id;
-      panel.className = 'aaRailPanel';
-      panel.setAttribute('aria-label', label);
-      panel.innerHTML = html;
-      panel.hidden = true;
-      var profile = bar.querySelector('.aaRailProfile');
-      bar.insertBefore(button, profile);
-      bar.insertBefore(panel, profile);
-      button.addEventListener('click', function () {
-        if (active && active.button === button) { closePanel(false); return; }
-        closePanel(false);
-        active = { button: button, panel: panel };
-        panel.style.top = (button.offsetTop + button.offsetHeight / 2) + 'px';
-        panel.hidden = false;
-        panel.style.top = Math.max(panel.offsetHeight / 2 + 6, Math.min(
-          button.offsetTop + button.offsetHeight / 2, bar.clientHeight - panel.offsetHeight / 2 - 6
-        )) + 'px';
-        button.setAttribute('aria-expanded', 'true');
-        var first = panel.querySelector('button');
-        if (first) first.focus();
-      });
-      return panel;
-    }
+  function addSidebarShortcuts(bar) {
     // Suggestion, History, Dark/Light and Sound sit straight in the sidebar (no "More" menu).
     var onStudy = !!document.querySelector('[data-study-shell]');
     [
@@ -493,7 +454,6 @@
         return;
       }
       button.addEventListener('click', function () {
-        closePanel(false);
         var original = document.getElementById('aaSuggest');
         if (original) original.click();
         var modal = document.getElementById('aaModal');
@@ -527,12 +487,53 @@
     if (!new URLSearchParams(location.search).has('view')) home.setAttribute('aria-current', 'page');
     bar.insertBefore(home, bar.firstChild);
     orderRail(bar);
+  }
+
+  function addRoleSwitcher(bar) {
+    var accountRole = bar.dataset.accountRole;
+    var options = accountRole === 'teacher'
+      ? [['Student', 'student', 'student'], ['Teacher', 'default', 'teacher']]
+      : [[accountRole === 'admin' || accountRole === 'class' ? 'Practice' : 'Student',
+          accountRole === 'class' ? 'student' : 'default', accountRole === 'class' ? 'student' : accountRole]];
+    options.push(['Class Quiz', 'class', 'class']);
+
+    var button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('aria-label', 'Change role');
+    button.setAttribute('aria-controls', 'aaRoleOptions');
+    button.setAttribute('aria-expanded', 'false');
+    button.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h15m-4-4 4 4-4 4M20 17H5m4-4-4 4 4 4"/></svg><span class="aaRailLabel">Change role</span>';
+    var panel = document.createElement('div');
+    panel.id = 'aaRoleOptions';
+    panel.setAttribute('role', 'group');
+    panel.setAttribute('aria-label', 'Quiz roles');
+    panel.hidden = true;
+    options.forEach(function (option) {
+      var link = document.createElement('a');
+      link.href = url('/?mode=' + option[1]);
+      link.textContent = option[0];
+      if (bar.dataset.viewRole === option[2]) link.setAttribute('aria-current', 'true');
+      panel.appendChild(link);
+    });
+    function setOpen(open) {
+      panel.hidden = !open;
+      button.setAttribute('aria-expanded', String(open));
+    }
+    button.addEventListener('click', function () { setOpen(panel.hidden); });
+    bar.addEventListener('focusout', function (event) {
+      if (bar.contains(event.relatedTarget)) return;
+      setOpen(false);
+    });
     document.addEventListener('click', function (event) {
-      if (active && !active.panel.contains(event.target) && !active.button.contains(event.target)) closePanel(false);
+      if (!button.contains(event.target) && !panel.contains(event.target)) setOpen(false);
     });
-    document.addEventListener('keydown', function (event) {
-      if (active && event.key === 'Escape') { event.preventDefault(); closePanel(true); }
+    bar.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape' && !panel.hidden) {
+        setOpen(false);
+        button.focus();
+      }
     });
+    bar.firstElementChild.after(button, panel);
   }
 
   function addShortcutFeedback(bar) {
@@ -541,12 +542,11 @@
     var feedback = document.createElement('span');
     feedback.className = 'aaRailFeedback';
     feedback.setAttribute('role', 'status');
-    bar.appendChild(feedback);
     var timer;
     game.addEventListener('aice:setting-change', function (event) {
       var button = bar.querySelector('[data-do="' + event.detail.action + '"]');
       if (!button) return;
-      feedback.style.top = (button.offsetTop + button.offsetHeight / 2) + 'px';
+      if (feedback.parentNode !== button) button.appendChild(feedback);
       var isTheme = event.detail.action === 'theme';
       var labels = isTheme ? ['Light', 'Dark'] : ['Off', 'On'];
       feedback.textContent = event.detail.enabled ? labels[1] : labels[0];
@@ -568,8 +568,6 @@
         var el = find(name); if (!el) return;
         if (!placed && g) { var sep = document.createElement('span'); sep.className = 'aaRailSep'; sep.setAttribute('aria-hidden', 'true'); bar.insertBefore(sep, profile); }
         bar.insertBefore(el, profile);
-        var panel = el.getAttribute('aria-controls') && document.getElementById(el.getAttribute('aria-controls'));
-        if (panel) bar.insertBefore(panel, profile);
         placed++;
       });
     });
@@ -654,34 +652,64 @@
         }).observe(control, { childList: true });
       }
     });
-    var style = document.createElement('style');
-    style.textContent = "body.lobby #aaBar.aaRail{position:fixed;top:0;left:0;bottom:0;box-sizing:border-box;width:var(--aa-rail-width);transition:width .24s ease;display:flex;flex-direction:column;align-items:center;gap:6px;margin:0;padding:12px 0;border:0;border-right:1px solid #ffffff30;border-radius:0;background:#122131;color:#fff}\nbody.lobby #aaBar.aaRail > :is(a,button){position:relative;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:5px;background:transparent;color:inherit;overflow:visible}\nbody.lobby #aaBar.aaRail > :is(a,button):hover,body.lobby #aaBar.aaRail > :is(a,button):focus{background:#ffffff22}\n.aaRail svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.65;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}\nhtml.light body.lobby #aaBar.aaRail{background:#fff;color:#122131;border-color:#c9d4e0}\nhtml.light body.lobby #aaBar.aaRail > :is(a,button):hover,html.light body.lobby #aaBar.aaRail > :is(a,button):focus{background:#e8ecf1}\nhtml.aaRailReady body.lobby{--aa-rail-width:64px;padding-bottom:0}\nhtml.aaRailReady body.lobby #game > main{box-sizing:border-box;margin-left:var(--aa-rail-width);width:auto}\n@media(max-width:750px){html.aaRailReady body.lobby{--aa-rail-width:52px}}\n@media(max-height:400px){body.lobby #aaBar.aaRail{gap:2px;padding:5px 0}body.lobby #aaBar.aaRail > :is(a,button){height:36px}}\nhtml.aaRailReady body.lobby #game > header{margin-left:var(--aa-rail-width)}\nbody.lobby #aaBar.aaRail > .aaRailProfile{margin-top:auto}\n.aaRailSep{display:block;width:28px;height:1px;margin:4px 0;background:#ffffff33;flex-shrink:0}\nhtml.light .aaRailSep{background:#c9d4e0}\n.aaRailAvatar{display:grid;place-items:center;width:29px;height:29px;border-radius:50%;color:#fff;font:600 13px Rubik,system-ui,sans-serif;pointer-events:none}\n@media(max-width:500px){html.aaRailReady body.lobby .headin{padding:0 8px}html.aaRailReady body.lobby .brand{font-size:1rem;white-space:nowrap}html.aaRailReady body.lobby .brand svg{width:20px;height:20px}html.aaRailReady body.lobby .tool{width:27px;height:32px;margin-left:4px}}\nbody.lobby #aaBar.aaRail > #aaSuggest{display:none}\n.aaRailPanel:not([hidden]){position:absolute;left:calc(100% + 8px);transform:translateY(-50%);box-sizing:border-box;width:max-content;max-width:min(290px,calc(100vw - 76px));max-height:calc(100vh - 12px);overflow:auto;padding:8px;border:1px solid #ffffff30;border-radius:8px;background:#122131;color:#fff;font:400 .9rem Rubik,system-ui,sans-serif;box-shadow:0 8px 20px #0004}\n#aaBar .aaRailPanel > button{display:block;width:100%;padding:8px 10px;border:0;border-radius:4px;background:transparent;color:inherit;text-align:left;font:inherit;cursor:pointer}\n#aaBar .aaRailPanel > button:hover,#aaBar .aaRailPanel > button:focus-visible{background:#ffffff22}\n.aaRailPanel h2,.aaRailPanel p{margin:5px 8px 10px}\n.aaRailPanel h2{font-size:1rem}\nhtml.light .aaRailPanel{background:#fff;color:#122131;border-color:#c9d4e0}\nhtml.light #aaBar .aaRailPanel > button:hover,html.light #aaBar .aaRailPanel > button:focus-visible{background:#e8ecf1}\n#aaTop #aaQ{display:none}\n.aaSaveQuestion{margin:6px 10px;padding:5px 8px}\n@media(max-height:560px){body.lobby #aaBar.aaRail{gap:2px;padding:5px 0}body.lobby #aaBar.aaRail > :is(a,button){height:32px;flex-shrink:1;min-height:20px}}\nbody.lobby #aaBar.aaRail:is(:hover,:focus-within){width:min(220px,calc(100vw - 134px))}\nbody.lobby #aaBar.aaRail > :is(a,button){display:flex;align-items:center;justify-content:flex-start;gap:11px;box-sizing:border-box;width:calc(100% - 16px);max-width:none;padding:0 13px;overflow:hidden}\n.aaRail > :is(a,button) > :is(svg,.aaRailAvatar){flex:none}\n.aaRailLabel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:0;transition:opacity .15s ease}\n.aaRail:is(:hover,:focus-within) .aaRailLabel{opacity:1;transition-delay:.08s}\nbody.lobby #aaBar.aaRail .aaRailPanel{left:100%;margin-left:0;max-width:calc(100vw - min(220px,calc(100vw - 134px)) - 8px)}\n#aaBar .aaRailPanel > button{display:grid;grid-template-columns:18px 1fr;align-items:center;gap:8px;white-space:normal;max-width:none}\n#aaBar .aaRailPanel > button svg{width:17px;height:17px}\n#aaBar .aaRailPanel small{display:block;line-height:1.2;opacity:.72}\nhtml.aaStudy body.lobby #game > :is(.lobbyBody,#aaTop){display:none}\n.aaStudyPage{display:none}\nbody.lobby .aaStudyPage{display:block;margin-left:var(--aa-rail-width);padding:32px clamp(14px,4vw,46px);line-height:1.55}\n.aaStudyPage article{max-width:700px;margin:0 auto}\n.aaStudyPage h1{margin:16px 0;font-size:clamp(1.6rem,4vw,2.4rem)}\n.aaStudyPage details{padding:12px 0;border-top:1px solid #8887}\n.aaStudyPage summary{cursor:pointer}\n.aaStudyPage :is(a,button){color:inherit}\n.aaStudyPage button[data-remove-saved]{padding:5px 10px;border:1px solid #8888;border-radius:5px;background:transparent;cursor:pointer}\n#aaModal.aaSuggestion .aaBox{max-width:460px;border-radius:10px;box-shadow:none}\n#aaModal.aaSuggestion h2{margin:0 0 12px;font-size:1.25rem}\n#aaModal.aaSuggestion #aaSend{border-radius:6px}\n#aaShopBody [data-aaspin]{display:none}\n@media(max-width:750px){body.lobby #aaBar.aaRail > :is(a,button){padding:0 8px}}\n@media(prefers-reduced-motion:reduce){body.lobby #aaBar.aaRail,.aaRailLabel{transition:none}}\nbody.lobby #aaBar.aaRail > :is(a,button){font-size:.82rem}\n#full{font-size:.78rem}";
-    style.textContent += [
-      '',
-      '.aaRailFeedback{position:absolute;left:calc(100% + 8px);transform:translateY(-50%);padding:4px 9px;border:1px solid #ffffff30;border-radius:6px;background:#122131;color:#fff;font:600 .82rem Rubik,system-ui,sans-serif;box-shadow:0 3px 12px #0003;pointer-events:none;opacity:0;transition:opacity .22s ease}',
-      '.aaRailFeedback.show{opacity:1}',
-      'html.light .aaRailFeedback{background:#fff;color:#122131;border-color:#c9d4e0}',
-      '@media(prefers-reduced-motion:reduce){.aaRailFeedback{transition:none}}'
-    ].join('\n');
-    document.head.appendChild(style);
     bar.setAttribute('role', 'navigation');
     bar.setAttribute('aria-label', 'Quiz shortcuts');
-    addShortcutPanels(bar);
+    addSidebarShortcuts(bar);
+    addRoleSwitcher(bar);
     addShortcutFeedback(bar);
     tidyQuizDialogs();
-    if(!document.getElementById('aaMobileToggle')){
-      var toggle=document.createElement('button');toggle.id='aaMobileToggle';toggle.type='button';
-      toggle.setAttribute('aria-label','Open navigation');toggle.setAttribute('aria-expanded','false');
-      toggle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
-      var closeMenu=function(){document.body.classList.remove('aaMobileOpen');toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-label','Open navigation');};
-      toggle.addEventListener('click',function(){if(document.body.classList.contains('aaMobileOpen'))closeMenu();else{document.body.classList.add('aaMobileOpen');toggle.setAttribute('aria-expanded','true');toggle.setAttribute('aria-label','Close navigation');}});
-      document.body.appendChild(toggle);
-      var overlay=document.createElement('button');overlay.id='aaMobileOverlay';overlay.type='button';overlay.setAttribute('aria-label','Close navigation');overlay.addEventListener('click',closeMenu);document.body.appendChild(overlay);
-      bar.addEventListener('click',function(e){var control=e.target.closest('a,button');if(control&&!control.hasAttribute('aria-controls'))closeMenu();});
-      document.addEventListener('keydown',function(e){if(e.key==='Escape')closeMenu();});
-    }
+    connectSidebarDrawer(bar);
     bar.classList.add('aaRail');
     document.documentElement.classList.add('aaRailReady');
+  }
+
+  function connectSidebarDrawer(bar) {
+    // Keep this breakpoint in sync with sidebar.css.
+    var compact = matchMedia('(max-width: 750px), (hover: none) and (max-width: 1100px)');
+    var toggle = document.createElement('button');
+    toggle.id = 'aaMobileToggle';
+    toggle.type = 'button';
+    toggle.setAttribute('aria-controls', bar.id);
+    toggle.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>';
+    var glyph = toggle.querySelector('path');
+    var overlay = document.createElement('div');
+    overlay.id = 'aaMobileOverlay';
+    overlay.setAttribute('aria-hidden', 'true');
+    bar.before(toggle, overlay);
+
+    function setOpen(open, restoreFocus) {
+      if (restoreFocus) toggle.focus();
+      document.body.classList.toggle('aaMobileOpen', open);
+      toggle.setAttribute('aria-expanded', String(open));
+      toggle.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+      glyph.setAttribute('d', open ? 'M6 6l12 12M18 6 6 18' : 'M4 6h16M4 12h16M4 18h16');
+      bar.inert = compact.matches && !open;
+    }
+
+    function closeMenu() {
+      if (document.body.classList.contains('aaMobileOpen')) setOpen(false, true);
+    }
+
+    setOpen(false, false);
+    compact.addEventListener('change', function () {
+      setOpen(false, compact.matches && bar.contains(document.activeElement));
+    });
+    toggle.addEventListener('click', function () {
+      setOpen(!document.body.classList.contains('aaMobileOpen'), false);
+    });
+    overlay.addEventListener('click', closeMenu);
+    document.addEventListener('keydown', function (event) {
+      if (event.key === 'Escape') closeMenu();
+    });
+    document.addEventListener('focusin', function (event) {
+      if (event.target !== toggle && !bar.contains(event.target) &&
+          document.body.classList.contains('aaMobileOpen')) setOpen(false, false);
+    });
+    bar.addEventListener('click', function (event) {
+      var control = event.target.closest('a,button');
+      if (control && !control.hasAttribute('aria-controls') &&
+          control.dataset.do !== 'theme' && control.dataset.do !== 'sound') closeMenu();
+    });
   }
 
   if (MODE === 'quiz') {
