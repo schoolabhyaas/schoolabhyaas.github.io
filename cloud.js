@@ -14,18 +14,16 @@
   const home = code => isCode(code) ? '/live.html?code=' + code : '/';
 
   // ---------- who is using this page ----------
+  const roles = window.AbhyaasRole;
   const g = read(sessionStorage, GUEST);
-  const guest = g && g.role === 'guest' && g.expires > Date.now() ? g : null;
-  window.AbhyaasAccount = guest ? { role: 'student', guest: true, demo: !!guest.demo } : null;
-  let account = guest ? null : read(localStorage, ACCOUNT);
+  const activeGuest = g && g.role === 'guest' && g.expires > Date.now() ? g : null;
+  let account = activeGuest ? null : read(localStorage, ACCOUNT);
   if (account?.type === 'school' && account.expires < Date.now()) { keep(null); account = null; }
-
-  const viewKey = 'abhyaas.cloud.view.' + account?.id;
-  const requestedView = new URLSearchParams(location.search).get('mode');
-  if (account && ['class', 'student', 'teacher'].includes(requestedView)) sessionStorage.setItem(viewKey, requestedView);
-  if (requestedView === 'default') sessionStorage.removeItem(viewKey);
+  const guest = activeGuest || (!account && roles.saved('guest') ? { demo: false } : null);
+  window.AbhyaasAccount = guest ? { role: 'student', guest: true, demo: !!guest.demo } : null;
+  const selectedRole = account ? roles.enter(account.id, sessionStorage.getItem('abhyaas.cloud.view.' + account.id)) : '';
   const joiningLive = location.pathname === '/live.html' && new URLSearchParams(location.search).get('host') !== '1';
-  const view = joiningLive ? '' : sessionStorage.getItem(viewKey);
+  const view = joiningLive ? '' : selectedRole;
   const roomHostKey = 'abhyaas.room.host';
 
   function hostToken() {
@@ -138,13 +136,13 @@
     sessionStorage.setItem(GUEST, JSON.stringify({ role: 'guest', demo: !isCode(code), expires: Date.now() + 8 * 3600e3 }));   // "Try Abhyaas" is the demo; a room code joins as a plain guest
     location.replace(home(code));
   }
-  function chooseRole(role, code) {
+  function chooseRole(role, code, demo) {
     if (!['student', 'teacher', 'class'].includes(role)) return;
     if (!account) {
-      sessionStorage.setItem(GUEST, JSON.stringify({ role: 'guest', demo: false, expires: Date.now() + 8 * 3600e3 }));
+      sessionStorage.setItem(GUEST, JSON.stringify({ role: 'guest', demo: !!demo && !!activeGuest?.demo, expires: Date.now() + 8 * 3600e3 }));
     }
     if (role === 'student' && isCode(code)) {
-      location.assign(home(code));
+      location.assign(home(code) + '&mode=student');
       return;
     }
     location.assign('/?mode=' + role);
@@ -196,5 +194,5 @@
   }, true);
 
   window.AbhyaasPages = { isCode, chooseRole, provider, finish, email, school, guest: openGuest, signOut, providers, livePub, guestLive, signedIn: () => !!account };
-  if (account) window.AbhyaasLocal = { id: account.id, route, livePub, cloud: true };
+  if (account) window.AbhyaasLocal = { id: account.id, selectedRole, route, livePub, cloud: true };
 })();

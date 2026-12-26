@@ -21,7 +21,7 @@ const guestForm = document.querySelector('form[action="/auth/guest"]');
 let busy = false;
 let mode = 'login';
 
-if (code) document.getElementById('skip-login').href = '/choose-role.html?code=' + encodeURIComponent(code);
+if (code) document.getElementById('skip-login').href = '/choose-role.html?continue=1&code=' + encodeURIComponent(code);
 for (const field of document.querySelectorAll('input[name="code"]')) field.value = code;
 if (pagesChallenge) {
   for (const form of [socialForm, guestForm]) {

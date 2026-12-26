@@ -8,7 +8,8 @@
   <link rel="icon" href="/favicon.svg">
   <link rel="stylesheet" href="/account.css">
   <link rel="stylesheet" href="/anim.css">
-  <script src="/cloud.js?v=roles3"></script><script src="/account.js?v=roles3" defer></script>
+  <script src="/role-state.js?v=1"></script><script src="/cloud.js?v=role-flow"></script>
+  <script src="/account.js?v=role-flow" defer></script>
   <script src="/anim.js" defer></script>
 <link rel="stylesheet" href="/hover.css?v=1">
 </head>
@@ -70,7 +71,7 @@
           <button type="submit" class="primary">Log in</button>
         </form>
         <p class="status" id="account-status" role="status" hidden></p>
-        <p><a id="skip-login" href="/choose-role.html">Continue without signing in</a></p>
+        <p><a id="skip-login" href="/choose-role.html?continue=1">Continue without signing in</a></p>
 
       </div>
     </section>

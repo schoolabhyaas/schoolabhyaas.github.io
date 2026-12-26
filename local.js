@@ -1,32 +1,36 @@
 (function () {
 'use strict';
-if (window.AbhyaasLocal?.cloud) return;
+const roles = window.AbhyaasRole;
+if (window.AbhyaasLocal?.cloud) {
+  if (!window.AbhyaasLocal.selectedRole) roles.redirect('/choose-role.html');
+  return;
+}
+
 const names = { student:'Student', teacher:'Teacher', class:'Class', admin:'Admin' };
 const root = new URL('.', document.currentScript.src);
 const session = window.AbhyaasAccount;
 const isDemo = session?.demo === true;
-const params = new URLSearchParams(location.search);
-const requestedMode = params.get('mode');
-const demoSwitch = isDemo && ['teacher','student'].includes(requestedMode);
-if (demoSwitch) sessionStorage.setItem('abhyaas.demo.role', requestedMode);
-const demoRole = sessionStorage.getItem('abhyaas.demo.role') === 'teacher' ? 'teacher' : 'student';
-const baseRole = isDemo ? demoRole : window.AbhyaasAdminActive === true ? 'admin' : session?.role;
+const isAdmin = window.AbhyaasAdminActive === true;
+const rememberedGuest = !!roles.saved('guest');
+const baseRole = isAdmin ? 'admin' : session?.role || (rememberedGuest ? 'student' : '');
 if (!Object.hasOwn(names,baseRole)) {
-  document.documentElement.style.visibility = 'hidden';
-  const login = new URL('choose-role.html',root);
-  const code = params.get('code');
-  if (window.AbhyaasPages?.isCode?.(code) || /^\d{6}$/.test(code || '')) login.searchParams.set('code',code);
-  location.replace(login);
+  roles.redirect('/login');
   return;
 }
+
 const accountId = isDemo ? 'demo' : baseRole === 'admin' ? null : session?.id;
-const classKey = 'abhyaas.classMode.'+(accountId || baseRole);
-if (requestedMode === 'class') sessionStorage.setItem(classKey,'1');
-if (['student','teacher'].includes(requestedMode)) sessionStorage.setItem(classKey,requestedMode);
-if (requestedMode === 'default' || demoSwitch) sessionStorage.removeItem(classKey);
+const scope = accountId || (isAdmin ? 'admin' : 'guest');
+const previous = sessionStorage.getItem('abhyaas.classMode.' + (accountId || baseRole))
+  || (isDemo ? sessionStorage.getItem('abhyaas.demo.role') : '');
+const selectedRole = roles.enter(scope, previous);
+if (!selectedRole) {
+  roles.redirect('/choose-role.html', isDemo);
+  return;
+}
+
+const params = new URLSearchParams(location.search);
 const joiningLive = location.pathname.endsWith('/live.html') && params.get('host') !== '1';
-const quizMode = joiningLive ? null : sessionStorage.getItem(classKey);
-const id = quizMode === '1' ? 'class' : ['student','teacher'].includes(quizMode) ? quizMode : baseRole;
+const id = joiningLive ? baseRole : selectedRole;
 const signedInName = typeof session?.displayName === 'string' ? session.displayName : '';
 const profileId = role => accountId ? accountId+'.'+role : role;
 const MAX_RESULTS = 3000;
@@ -969,6 +973,7 @@ async function handle(request){
 
   return json({error:'Unknown local action.'},404);
 }
+let restoredGuestSession;
 const requestLive=async (url,options)=>{
   if(isDemo)return json({error:'Choose a role from the sidebar to play a real Live Quiz.'},403);
   let key=sessionStorage.getItem('live.session.'+profileId(id));
@@ -983,6 +988,15 @@ const requestLive=async (url,options)=>{
   }
   if(window.AbhyaasPages?.guestLive){
     return window.AbhyaasPages.guestLive(url,{...options,headers,body:body?JSON.stringify(body):undefined});
+  }
+  if (!session && !isAdmin && !window.AbhyaasPages) {
+    restoredGuestSession ??= fetch('/auth/role', {
+      method: 'POST', body: new URLSearchParams({ role: selectedRole }), redirect: 'manual'
+    }).then(response => response.type === 'opaqueredirect' || response.ok).catch(() => false);
+    if (!await restoredGuestSession) {
+      restoredGuestSession = undefined;
+      return json({ error: 'Could not restore the guest session. Try again.' }, 503);
+    }
   }
   const path=url.replace('/__live/','/room/');
   const requestOptions={...options,headers,body:body?JSON.stringify(body):undefined};
