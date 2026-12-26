@@ -1,6 +1,5 @@
 // Abhyaas class site: Supabase Edge Function "api" (the site itself is on GitHub Pages).
 // Nothing private is written in this file: accounts, passwords and scores live only in the database.
-// - Only the class can open the site: Roll1-Roll24 and Admin.
 // - Students cannot change passwords. Only the admin can, at /__admin.
 // - The admin sees every account (name, user ID, password), the sign-in log and everyone's scores,
 //   and can rename, change passwords, block, add and delete accounts.
@@ -971,8 +970,10 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
   var best=Math.max.apply(null,pts),w=[];for(i=0;i<g.t;i++)if(pts[i]===best)w.push('Team '+'ABCDEFGH'.charAt(i));
   return w.length===g.t?'All tied':w.join(' & ')+' ('+best+')';
  }
+ // Reports for attempts saved before the student count was recorded use their original rotation.
+ function rollsInRun(g){return Number.isSafeInteger(g.rollCount)&&g.rollCount>0?g.rollCount:24;}
  function sendClassRun(g,qa,subj,chap){
-  var body={runId:g.id,ch:g.ch,chapter:chap,subject:subj,test:(g.n%500)+1,mode:modesN[g.mode],teams:g.mode===1?g.t:24,total:g.total,ended:g.status==='ended',
+  var body={runId:g.id,ch:g.ch,chapter:chap,subject:subj,test:(g.n%500)+1,mode:modesN[g.mode],teams:g.mode===1?g.t:rollsInRun(g),total:g.total,ended:g.status==='ended',
    winner:winnerOf(g),deductions:g.deductions||[],answers:qa.map(function(x){return x[2];}),qids:qa.map(function(x){return x[1];})};
   fetch('/__api/classrun',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),credentials:'same-origin',keepalive:true}).catch(function(){});
  }
@@ -1061,7 +1062,7 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
  }
  function reviewHtml(g,b){
   var ch=b.chapters[g.ch];if(!ch)return '';var forms=ch.v,row=forms[g.n%forms.length];
-  var n=g.mode===2?24:g.t,wrong='',right='',w=0,r=0,sk=0;
+  var n=g.mode===2?rollsInRun(g):g.t,wrong='',right='',w=0,r=0,sk=0;
   for(var i=0;i<g.answers.length;i++){
    var q=ch.q[row[i]];if(!q)continue;var v=g.answers[i],who=g.mode===1?'Team '+'ABCDEFGH'.charAt(i%n):'Roll '+(i%n+1);
    var head='<b>Q'+(i+1)+'</b> · <small>'+who+'</small>'+(q[4]?' · <small>🖼️ picture question</small>':'')+'<br>'+esc(q[1]);
@@ -1722,8 +1723,11 @@ export async function handle(request, store) {
     const qids = Array.isArray(b.qids) ? b.qids.slice(0, 200).map(x => n(x, 99999)) : [];
     if (ch === null || !answers.length || answers.includes(null) || qids.length !== answers.length || qids.includes(null)) return json({ error: "Bad data." }, 400);
     const score = answers.filter(v => v === 0).length, skipped = answers.filter(v => v >= 4).length;
+    const mode = clip(b.mode, 30);
+    // The history payload uses teams for the number of turn positions in either mode.
+    const groupLimit = mode === "Roll no. wise" ? Number.MAX_SAFE_INTEGER : 30;
     const run = { runId: clip(b.runId, 60), time: new Date().toISOString(), by: id, ch, chapter: clip(b.chapter, 120), subject: clip(b.subject, 40), test: n(b.test, 100000),
-      mode: clip(b.mode, 30), teams: n(b.teams, 30) || 1, total: n(b.total, 200) || answers.length, answered: answers.length, score, wrong: answers.length - score - skipped, skipped,
+      mode, teams: n(b.teams, groupLimit) || 1, total: n(b.total, 200) || answers.length, answered: answers.length, score, wrong: answers.length - score - skipped, skipped,
       ended: !!b.ended, winner: clip(b.winner, 80), deductions: Array.isArray(b.deductions) ? b.deductions.slice(0, 30).map(x => n(x, 999) || 0) : [], answers, qids };
     let list = await getJSON(store, classHistoryKey, []);
     list = list.filter(x => x.runId !== run.runId);
