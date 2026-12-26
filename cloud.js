@@ -22,7 +22,7 @@
   let account = guest ? null : read(localStorage, ACCOUNT);
   if (account?.type === 'school' && account.expires < Date.now()) { keep(null); account = null; }
 
-  // ---------- Supabase sign-in (Google, GitHub, email) ----------
+  // ---------- Supabase sign-in (Google, Yahoo, email) ----------
   async function auth(path, body) {
     const response = await net(AUTH + path, { method: 'POST', headers: { apikey: KEY, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const data = await response.json().catch(() => ({}));
@@ -53,9 +53,13 @@
     const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
     const challenge = btoa(String.fromCharCode(...digest)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     localStorage.setItem(PENDING, JSON.stringify({ verifier, code: isCode(code) ? code : '' }));
-    location.assign(AUTH + '/authorize?' + new URLSearchParams({ provider: name, redirect_to: location.origin + '/login/', code_challenge: challenge, code_challenge_method: 's256', ...(name === 'azure' ? { scopes: 'email' } : {}) }));
+    const query = new URLSearchParams({ provider: name, redirect_to: location.origin + '/login/',
+      code_challenge: challenge, code_challenge_method: 's256' });
+    if (name === 'custom:yahoo') query.set('scopes', 'openid email');
+    if (name === 'azure') query.set('scopes', 'email');
+    location.assign(AUTH + '/authorize?' + query);
   }
-  // Coming back from Google, GitHub or the link in a confirmation email. Resolves to false when there is nothing to finish.
+  // Coming back from a sign-in provider or the link in a confirmation email. Resolves to false when there is nothing to finish.
   async function finish() {
     const query = new URLSearchParams(location.search), hash = new URLSearchParams(location.hash.slice(1));
     const failed = query.get('error_description') || hash.get('error_description'), code = query.get('code');
