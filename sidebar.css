@@ -80,7 +80,7 @@ body.lobby #aaBar.aaRail > :is(a, button):focus-visible,
 }
 
 body.lobby #aaBar.aaRail > #aaSuggest { display: none; }
-body.lobby #aaBar.aaRail > .aaRailProfile { margin-top: auto; }
+body.lobby #aaBar.aaRail > .aaRailHelp { margin-top: auto; }
 
 .aaRail svg {
   width: 1.3rem;

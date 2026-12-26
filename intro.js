@@ -15,7 +15,7 @@
 
   var rail = function (label) { return '#aaBar > [aria-label^="' + label + '"]'; };
   var CHAPTERS = '#game .subjectTab,#game .chapter';
-  var help = ['You’re ready!', 'Open <b>More</b>, then <b>Help</b> to see this introduction again.', rail('More')];
+  var help = ['You’re ready!', 'Open <b>Help</b> at the bottom of the sidebar to see this introduction again.', rail('Help')];
   function steps(me) {
     var hi = 'Welcome, ' + me.name + '!', s;
     if (me.role === 'admin') s = [
@@ -44,7 +44,7 @@
     if (matchMedia('(max-width:750px), (hover: none) and (max-width:1100px)').matches) {                                    // phones: the sidebar is behind the menu button
       var side = s.filter(function (x) { return x[2] && x[2].indexOf('#aaBar') === 0 && x !== help; });
       s = s.filter(function (x) { return side.indexOf(x) < 0 && x !== help; });
-      s.push(['Open the menu', 'Tap the menu button to find ' + side.map(function (x) { return x[0]; }).join(', ') + ' and More for Help.', '#aaMobileToggle']);
+      s.push(['Open the menu', 'Tap the menu button to find ' + side.map(function (x) { return x[0]; }).join(', ') + ' and Help.', '#aaMobileToggle']);
     }
     return s;
   }

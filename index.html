@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en">
 <head>
-<script src="/cloud.js?v=unified"></script><script src="/demo.js?v=more1"></script><script src="local.js?v=more1"></script>
-<script src="aa.js?v=more1" data-mode="quiz"></script>
+<script src="/cloud.js?v=unified"></script><script src="/demo.js?v=purple2"></script><script src="local.js?v=purple2"></script>
+<script src="aa.js?v=purple2" data-mode="quiz"></script>
 <meta charset="utf-8">
 <meta http-equiv="X-UA-Compatible" content="IE=edge">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#ffffff">
+<meta name="theme-color" content="#320d2d">
 <title>Abhyaas · Class 6 Quizzes</title>
 <meta name="description" content="Class 6 chapter quizzes in Physics, Chemistry, Biology and Math. Play solo, compete in teams or give everyone a turn by roll number.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%23410c2b'/%3E%3Cpath d='M6 11c5-1.5 9.5-.8 13 2v18c-3.5-2.5-8-3-13-1.6z' fill='%23ffd25c'/%3E%3Cpath d='M34 11c-5-1.5-9.5-.8-13 2v18c3.5-2.5 8-3 13-1.6z' fill='%23ffd25c'/%3E%3C/svg%3E">
@@ -439,11 +439,10 @@ html.light,html.light body{color:#2b0b22;background:#f7eef4}
 .light .diagram span{color:#fff}
 </style>
 <link rel="stylesheet" href="/mobile.css?v=3">
-<link rel="stylesheet" href="/sidebar.css?v=more1"><script src="/anim.js" defer></script>
+<link rel="stylesheet" href="/sidebar.css?v=purple2"><script src="/anim.js" defer></script>
 <link rel="stylesheet" href="/anim.css">
-<link rel="stylesheet" href="/page-background.css?v=science">
 </head>
-<body data-science-quiz>
+<body>
 <div class="wash" aria-hidden="true"></div>
 <div id="game"></div>
 <div id="layer" style="display:none"></div><div id="toast" role="status" aria-live="polite"></div>
@@ -593,14 +592,14 @@ function hydrate(){
    }else z.bankVersion=2;
    records.push(z);}}
  records.sort(function(a,b){return b.when-a.when;});
- theme=load('theme','light')==='dark'?'dark':'light';applyTheme();
+ theme=load('theme','dark')==='light'?'light':'dark';applyTheme();
 }
 function storeRun(g){keep('run.'+g.id,g);}
-var theme='light';
+var theme='dark';
 function applyTheme(){
  var light=theme==='light';
  document.documentElement.classList.toggle('light',light);
- var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#ffffff');
+ var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',light?'#f7eef4':'#320d2d');
 }
 function testsIn(ch){return book[ch]?Math.max(testCount,Math.min(maxTests,book[ch].v.length)):testCount;}
 function storageMessage(){return storageOK?'':'<div class="warn">This browser could not save to disk. Keep this tab open and export your scores from History.</div>';}
@@ -1192,5 +1191,5 @@ if(window.AbhyaasLocal){hydrate();home();}
 
 }());
 </script>
-<script src="/intro.js?v=more1"></script>
+<script src="/intro.js?v=purple2"></script>
 </body></html>

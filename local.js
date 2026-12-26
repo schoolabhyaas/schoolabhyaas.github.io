@@ -57,7 +57,7 @@ const store = {
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
 const BASE_CSS = `*{box-sizing:border-box}html,body{margin:0;min-height:100%}
-body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background-color:#320d2d;background:#fff url('/science-doodles.jpg') repeat center top / 410px auto;background-attachment:fixed;min-height:100vh}
+body{font-family:Rubik,system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;color:#fff;background-color:#320d2d;background-image:radial-gradient(circle at 20% 0%,#6e1e57 0,transparent 55%),radial-gradient(circle at 100% 100%,#4a1240 0,transparent 50%);background-attachment:fixed;min-height:100vh}
 .center{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .card{width:100%;max-width:400px;background:rgba(56,20,50,.92);border:1px solid rgba(255,255,255,.14);border-radius:20px;padding:30px 28px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:1.15rem;margin-bottom:22px}
@@ -697,7 +697,6 @@ html.aaNoClass .mode[data-i="3"],html.aaNoClass .classModes{display:none!importa
 
 function localPage(title,body,wide=false) {
   const html = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><title>'+title+' · Abhyaas</title><style>'+BASE_CSS+ADMIN_CSS+
-    (wide ? 'body{color:#32132d}section.box,.box{background:#fff;color:#32132d;border-color:#dec9d8}label,p.sub,.note{color:#68435c}input,select{background:#fff;color:#32132d;border-color:#dec9d8}' : '')+
     '.localForm{display:flex;gap:14px;align-items:end;flex-wrap:wrap}.localForm>div{flex:1;min-width:140px}.localForm button{margin:0;width:auto}table{min-width:480px}.box p{overflow-wrap:anywhere}button,a{touch-action:manipulation}.card button[type=submit]{width:100%;margin-top:20px;padding:12px;border-radius:10px;background:#ffd25c;color:#320d2d;border:0;cursor:pointer;font:inherit;font-weight:bold}.card .links a{font-weight:600}h2{font-size:1.25rem}</style></head><body>'+
     (wide ? body : '<main class="center"><section class="card">'+body+'</section></main>')+'</body></html>';
   return new Response(html,{headers:{'Content-Type':'text/html'}});

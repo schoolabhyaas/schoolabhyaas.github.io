@@ -520,8 +520,10 @@
       });
     });
 
-    var help = addLink(more, '/study.html?view=help', studyPages.help,
+    var help = addLink(bar, '/study.html?view=help', studyPages.help,
       '<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4 2l-1 1c-.4.4-.5.7-.5 1.5m0 2.5h.01"/>');
+    help.classList.add('aaRailHelp');
+    profile.before(help);
     if (currentView === 'help') help.setAttribute('aria-current', 'page');
     orderRail(bar, more.previousElementSibling);
   }
